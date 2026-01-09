@@ -43,10 +43,13 @@ func (app *application) mount() http.Handler {
 		r.Get("/me", app.sampleCheck)
 		r.Route("/posts", func(r chi.Router) {
 			r.Post("/", app.createPostHandler)
-			r.Get("/{postID}", app.getPostHandler)
-			r.Post("/{postID}/comments", app.createCommentHandler)
-			r.Delete()
-			r.Patch()
+			r.Route("/{postID}", func(r chi.Router) {
+				r.Use(app.postContextMiddleware)
+				r.Get("/", app.getPostHandler)
+				r.Post("/comments", app.createCommentHandler)
+				r.Delete("/", app.deletePostHandler) //Currently anyone can delete posts this will change after user auth
+				r.Patch("/", app.updatePostHandler)
+			})
 		})
 	})
 
