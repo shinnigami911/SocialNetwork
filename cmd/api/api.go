@@ -44,6 +44,9 @@ func (app *application) mount() http.Handler {
 		r.Route("/posts", func(r chi.Router) {
 			r.Post("/", app.createPostHandler)
 			r.Get("/{postID}", app.getPostHandler)
+			r.Post("/{postID}/comments", app.createCommentHandler)
+			r.Delete()
+			r.Patch()
 		})
 	})
 
