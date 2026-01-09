@@ -13,7 +13,7 @@ const version = "0.0.1"
 func main() {
 
 	cfg := config{
-		addr: env.GetString("ADDR", ":8080"),
+		addr: env.GetString("ADDR", ":3000"),
 		db: dbConfig{
 			//addr:         env.GetString("DB_ADDR", "postgres://admin:adminpassword@localhost/social?sslmodel=disable"),
 			addr:         env.GetString("DB_ADDR", "postgres://admin:adminpassword@localhost/social?sslmode=disable"),
