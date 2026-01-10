@@ -39,7 +39,7 @@ func (app *application) createCommentHandler(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	err = writeJSON(w, http.StatusCreated, comment)
+	err = app.jsonResponse(w, http.StatusCreated, comment)
 	if err != nil {
 		app.internalServerError(w, r, err)
 		return

@@ -6,18 +6,13 @@ import (
 
 func (app *application) healthCheckHandler(w http.ResponseWriter, r *http.Request) {
 	data := map[string]string{
-		"status":  "ok",
+		"status":  "OK",
 		"env":     app.config.env,
 		"version": version,
 	}
-	err := writeJSON(w, http.StatusOK, data)
+	err := app.jsonResponse(w, http.StatusOK, data)
 	if err != nil {
-		writeJSONError(w, http.StatusInternalServerError, err.Error())
-		return
+		app.internalServerError(w, r, err)
 	}
 
-}
-
-func (app *application) sampleCheck(w http.ResponseWriter, r *http.Request) {
-	w.Write([]byte("OK Ok Ok"))
 }
