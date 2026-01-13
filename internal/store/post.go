@@ -57,7 +57,7 @@ func (s *PostStore) GetByID(ctx context.Context, postId int64) (*Post, error) {
 	query := `SELECT id,user_id,content,title,tags,created_at,updated_at ,version FROM posts WHERE id = $1`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
-	var post Post
+	var post = &Post{}
 	err := s.db.QueryRowContext(ctx, query, postId).Scan(
 		&post.ID,
 		&post.UserID,
@@ -77,7 +77,7 @@ func (s *PostStore) GetByID(ctx context.Context, postId int64) (*Post, error) {
 			return nil, err
 		}
 	}
-	return &post, nil
+	return post, nil
 }
 
 func (s *PostStore) Delete(ctx context.Context, postID int64) error {
