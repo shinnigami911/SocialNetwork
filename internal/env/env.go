@@ -7,13 +7,13 @@ import (
 )
 
 func GetString(key string, fallback string) string {
-	log.Println("server check port %s", key)
+	log.Printf("server check  %s", key)
 	val, ok := os.LookupEnv(key)
 	if !ok {
-		log.Println("server check port %s", ok)
+		log.Printf("server check %s", ok)
 		return fallback
 	}
-	log.Println("server check port %s", val)
+	log.Printf("server check %s", val)
 
 	return val
 }
