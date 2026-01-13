@@ -9,6 +9,7 @@ import (
 
 var (
 	ErrNotFound          = errors.New("resource not found")
+	ErrConflict          = errors.New("resource already exists")
 	QueryTimeoutDuration = time.Second * 80
 )
 
@@ -22,18 +23,25 @@ type Storage struct {
 
 	Users interface {
 		Create(ctx context.Context, user *User) error
+		GetByID(ctx context.Context, userID int64) (*User, error)
 	}
 
 	Comments interface {
 		Create(ctx context.Context, comment *Comment) error
 		GetByPostID(context.Context, int64) ([]Comment, error)
 	}
+
+	Followers interface {
+		Follow(ctx context.Context, followeeID int64, followerID int64) error
+		Unfollow(ctx context.Context, followeeID int64, followerID int64) error
+	}
 }
 
 func NewPostgresStorage(db *sql.DB) Storage {
 	return Storage{
-		Posts:    &PostStore{db: db},
-		Users:    &UserStore{db: db},
-		Comments: &CommentStore{db: db},
+		Posts:     &PostStore{db: db},
+		Users:     &UserStore{db: db},
+		Comments:  &CommentStore{db: db},
+		Followers: &FollowerStore{db: db},
 	}
 }
