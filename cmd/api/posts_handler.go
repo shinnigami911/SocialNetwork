@@ -37,9 +37,8 @@ func (app *application) createPostHandler(w http.ResponseWriter, r *http.Request
 		Title:   payload.Title,
 		Content: payload.Content,
 		Tags:    payload.Tags,
-		UserID:  1, //change after auth
+		UserID:  1, //TO DO Revert back to authUser ID from ctx
 	}
-	//post.Tags = []string{"user", "io"}
 	err = app.store.Posts.Create(ctx, post)
 	if err != nil {
 		app.internalServerError(w, r, err)

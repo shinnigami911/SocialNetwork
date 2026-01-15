@@ -17,8 +17,13 @@ type Post struct {
 	UpdatedAt string    `json:"updatedAt"`
 	Version   int       `json:"version"`
 	Comments  []Comment `json:"comments"`
+	User      User      `json:"user"`
 }
 
+type PostWithMetadata struct {
+	Post
+	CommentsCount int `json:"comments_count"`
+}
 type PostStore struct {
 	db *sql.DB
 }
@@ -117,4 +122,53 @@ func (s *PostStore) Update(ctx context.Context, post *Post) error {
 		}
 	}
 	return nil
+}
+
+func (s *PostStore) GetUserFeed(ctx context.Context, userID int64) ([]PostWithMetadata, error) {
+	query := `SELECT p.id,p.user_id,p.content,p.title,p.tags,p.created_at,p.updated_at,p.version,
+       			u.username, 
+				COUNT(c.id) AS comments_count 
+			  FROM posts p 
+			  LEFT JOIN comments c ON c.post_id = p.id
+			  LEFT JOIN users u ON u.id = p.user_id
+			  LEFT JOIN followers f ON f.follower_id = p.user_id OR p.user_id = $1
+			  WHERE f.user_id = $1 OR p.user_id = $1 
+			  GROUP BY p.id, u.username 
+			  ORDER BY p.created_at DESC`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+	rows, err := s.db.QueryContext(ctx, query, userID)
+	defer rows.Close()
+	if err != nil {
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			return nil, ErrNotFound
+		default:
+			return nil, err
+		}
+	}
+
+	var feed []PostWithMetadata
+	for rows.Next() {
+		var post PostWithMetadata
+		err := rows.Scan(
+			&post.ID,
+			&post.UserID,
+			&post.Content,
+			&post.Title,
+			pq.Array(&post.Tags),
+			&post.CreatedAt,
+			&post.UpdatedAt,
+			&post.Version,
+			&post.User.Username,
+			&post.CommentsCount,
+		)
+		if err != nil {
+			return nil, err
+		}
+		feed = append(feed, post)
+
+	}
+	return feed, nil
 }
