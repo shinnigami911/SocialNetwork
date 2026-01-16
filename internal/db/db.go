@@ -1,31 +1,23 @@
 package db
 
 import (
-	"context"
+	"SOCIAL/internal/configs"
 	"database/sql"
 	"time"
 )
 
-func New(addr string, maxOpenConns int, maxIdleConns int, maxIdleTIme string) (*sql.DB, error) {
-	db, err := sql.Open("postgres", addr)
+func NewDbConnection(cfg configs.Config) (*sql.DB, error) {
+	db, err := sql.Open("postgres", cfg.Db.Addr)
 	if err != nil {
 		return nil, err
 	}
 
-	db.SetMaxOpenConns(maxOpenConns)
-	duration, err := time.ParseDuration(maxIdleTIme)
+	db.SetMaxOpenConns(cfg.Db.MaxOpenConns)
+	duration, err := time.ParseDuration(cfg.Db.MaxIdleTime)
 	if err != nil {
 		return nil, err
 	}
 	db.SetConnMaxIdleTime(duration)
-	db.SetMaxIdleConns(maxIdleConns)
-
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	err = db.PingContext(ctx)
-
-	if err != nil {
-		return nil, err
-	}
+	db.SetMaxIdleConns(cfg.Db.MaxIdleConns)
 	return db, nil
 }

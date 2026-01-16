@@ -1,45 +1,21 @@
 package main
 
 import (
+	"SOCIAL/internal/configs"
 	"SOCIAL/internal/db"
-	"SOCIAL/internal/env"
 	"SOCIAL/internal/store"
 	"database/sql"
 	"log"
 )
 
-type config struct {
-	addr string
-	db   dbConfig
-	env  string
-}
-
-type application struct {
-	config config
-	store  store.Storage
-}
-
-type dbConfig struct {
-	addr         string
-	maxOpenConns int
-	maxIdleConns int
-	maxIdleTime  string
-}
-
 func main() {
-	cfg := config{
-		addr: env.GetString("ADDR", ":3000"),
-		db: dbConfig{
-			//addr:         env.GetString("DB_ADDR", "postgres://admin:adminpassword@localhost/social?sslmodel=disable"),
-			addr:         env.GetString("DB_ADDR", "postgres://admin:adminpassword@localhost/social?sslmode=disable"),
-			maxOpenConns: env.GetInt("DB_MAX_OPEN_CONNS", 30),
-			maxIdleConns: env.GetInt("DB_MAX_IDLE_CONNS", 30),
-			maxIdleTime:  env.GetString("DB_MAX_IDLE_TIME", "15m"),
-		},
-		env: env.GetString("env", "dev"),
+	cfg, err := configs.LoadConfig()
+	if err != nil {
+		log.Panic(err)
+		return
 	}
-	log.Println(cfg.db.addr)
-	dab, err := db.New(cfg.db.addr, cfg.db.maxOpenConns, cfg.db.maxIdleConns, cfg.db.maxIdleTime)
+	log.Println(cfg.Db.Addr)
+	dab, err := db.NewDbConnection(cfg)
 	if err != nil {
 		log.Panic(err)
 	}

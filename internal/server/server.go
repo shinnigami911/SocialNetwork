@@ -1,0 +1,106 @@
+package server
+
+import (
+	"SOCIAL/internal/api/handler"
+	"SOCIAL/internal/configs"
+	"SOCIAL/internal/db"
+	"SOCIAL/internal/store"
+	"context"
+	"database/sql"
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"log"
+	"net/http"
+	"time"
+)
+
+type Server struct {
+	Config configs.Config
+	Store  store.Storage
+}
+
+func NewServer() (*Server, error) {
+	cfg, err := configs.LoadConfig()
+	if err != nil {
+		return nil, err
+	}
+	dab, err := db.NewDbConnection(cfg)
+	if err != nil {
+		log.Panic(err)
+		dab.Close()
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	err = dab.PingContext(ctx)
+	if err != nil {
+		defer func(dab *sql.DB) {
+			err := dab.Close()
+			if err != nil {
+				log.Panic(err)
+			}
+		}(dab)
+		return nil, err
+	}
+	storage := store.NewPostgresStorage(dab)
+	srv := &Server{
+		Config: cfg,
+		Store:  storage,
+	}
+	return srv, nil
+}
+func (srv *Server) Mount() http.Handler {
+	//mux := http.NewServeMux()
+	//
+	//mux.HandleFunc("GET /v1/health", app.healthCheckHandler)
+
+	h := &handler.Handler{Store: srv.Store}
+	r := chi.NewRouter()
+
+	r.Use(middleware.RequestID)
+	r.Use(middleware.RealIP)
+	r.Use(middleware.Logger)
+	r.Use(middleware.Recoverer)
+
+	r.Route("/v1", func(r chi.Router) {
+		r.Get("/health", h.HealthCheckHandler)
+		r.Route("/posts", func(r chi.Router) {
+			r.Post("/", h.CreatePostHandler)
+			r.Route("/{postID}", func(r chi.Router) {
+				r.Use(h.PostContextMiddleware)
+				r.Get("/", h.GetPostHandler)
+				r.Post("/comments", h.CreateCommentHandler)
+				r.Delete("/", h.DeletePostHandler) //Currently anyone can delete posts this will change after user auth
+				r.Patch("/", h.UpdatePostHandler)
+			})
+		})
+
+		r.Route("/users", func(r chi.Router) {
+			//r.Post("/", app.createUserHandler)
+			r.Route("/{userID}", func(r chi.Router) {
+				r.Use(h.UserContextMiddleware)
+				r.Get("/", h.GetUserHandler)
+				r.Put("/follow", h.FollowUserHandler)
+				r.Put("/unfollow", h.UnfollowUserHandler)
+			})
+			r.Group(func(r chi.Router) {
+				r.Get("/feed", h.GetUserFeedHandler)
+			})
+		})
+	})
+
+	return r
+}
+
+func (srv *Server) Run(mux http.Handler) error {
+
+	server := &http.Server{
+		Addr:         srv.Config.Addr,
+		Handler:      mux,
+		WriteTimeout: time.Second * 30,
+		ReadTimeout:  time.Second * 10,
+		IdleTimeout:  time.Minute,
+	}
+
+	log.Printf("server has started at %s", srv.Config.Addr)
+	return server.ListenAndServe()
+}
