@@ -1,6 +1,7 @@
-package main
+package handler
 
 import (
+	"SOCIAL/internal/Utils"
 	"SOCIAL/internal/store"
 	"github.com/go-chi/chi/v5"
 	"net/http"
@@ -13,17 +14,17 @@ type createCommentPayload struct {
 }
 
 // still need to validate something lke content length
-func (app *application) createCommentHandler(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) CreateCommentHandler(w http.ResponseWriter, r *http.Request) {
 	var payload createCommentPayload
-	err := readJSON(w, r, &payload)
+	err := Utils.ReadJSON(w, r, &payload)
 	idParam := chi.URLParam(r, "postID")
 	postID, err := strconv.ParseInt(idParam, 10, 64)
 	if err != nil {
-		app.badRequestResponse(w, r, err)
+		Utils.BadRequestResponse(w, r, err)
 		return
 	}
-	if err := Validate.Struct(payload); err != nil {
-		app.badRequestResponse(w, r, err)
+	if err := Utils.Validate.Struct(payload); err != nil {
+		Utils.BadRequestResponse(w, r, err)
 		return
 	}
 	ctx := r.Context()
@@ -33,15 +34,15 @@ func (app *application) createCommentHandler(w http.ResponseWriter, r *http.Requ
 		PostID:  postID,
 	}
 	//add
-	err = app.store.Comments.Create(ctx, comment)
+	err = h.Store.Comments.Create(ctx, comment)
 	if err != nil {
-		app.internalServerError(w, r, err)
+		Utils.InternalServerError(w, r, err)
 		return
 	}
 
-	err = app.jsonResponse(w, http.StatusCreated, comment)
+	err = Utils.JsonResponse(w, http.StatusCreated, comment)
 	if err != nil {
-		app.internalServerError(w, r, err)
+		Utils.InternalServerError(w, r, err)
 		return
 	}
 }
