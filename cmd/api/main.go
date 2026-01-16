@@ -5,8 +5,6 @@ import (
 	"log"
 )
 
-const version = "0.0.1"
-
 func main() {
 	srv, err := server.NewServer()
 	if err != nil {

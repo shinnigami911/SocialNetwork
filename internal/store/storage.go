@@ -1,6 +1,7 @@
 package store
 
 import (
+	"SOCIAL/internal/pagination"
 	"context"
 	"database/sql"
 	"errors"
@@ -19,7 +20,7 @@ type Storage struct {
 		GetByID(ctx context.Context, postID int64) (*Post, error)
 		Delete(ctx context.Context, postID int64) error
 		Update(ctx context.Context, post *Post) error
-		GetUserFeed(ctx context.Context, int65 int64) ([]PostWithMetadata, error)
+		GetUserFeed(context.Context, int64, pagination.PaginatedFeedQuery) ([]PostWithMetadata, error)
 	}
 
 	Users interface {
