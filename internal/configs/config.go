@@ -6,9 +6,10 @@ import (
 )
 
 type Config struct {
-	Addr string
-	Db   DbConfig
-	Env  string
+	Addr   string
+	Db     DbConfig
+	Env    string
+	ApiUrl string
 }
 
 type DbConfig struct {
@@ -20,7 +21,8 @@ type DbConfig struct {
 
 func LoadConfig() (Config, error) {
 	cfg := Config{
-		Addr: env.GetString("ADDR", ":3000"),
+		Addr:   env.GetString("ADDR", ":3000"),
+		ApiUrl: env.GetString("EXTERNAL_URL", "localhost:3000"),
 		Db: DbConfig{
 			//addr:         env.GetString("DB_ADDR", "postgres://admin:adminpassword@localhost/social?sslmodel=disable"),
 			Addr:         env.GetString("DB_ADDR", "postgres://admin:adminpassword@localhost/social?sslmode=disable"),

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"SOCIAL/docs"
 	"SOCIAL/internal/api/handler"
 	"SOCIAL/internal/configs"
 	"SOCIAL/internal/db"
@@ -9,10 +10,13 @@ import (
 	"database/sql"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	httpSwagger "github.com/swaggo/http-swagger/v2"
 	"log"
 	"net/http"
 	"time"
 )
+
+const version = "1.1.0"
 
 type Server struct {
 	Config configs.Config
@@ -49,10 +53,6 @@ func NewServer() (*Server, error) {
 	return srv, nil
 }
 func (srv *Server) Mount() http.Handler {
-	//mux := http.NewServeMux()
-	//
-	//mux.HandleFunc("GET /v1/health", app.healthCheckHandler)
-
 	h := &handler.Handler{Store: srv.Store}
 	r := chi.NewRouter()
 
@@ -63,6 +63,7 @@ func (srv *Server) Mount() http.Handler {
 
 	r.Route("/v1", func(r chi.Router) {
 		r.Get("/health", h.HealthCheckHandler)
+		r.Get("/swagger/*", httpSwagger.WrapHandler)
 		r.Route("/posts", func(r chi.Router) {
 			r.Post("/", h.CreatePostHandler)
 			r.Route("/{postID}", func(r chi.Router) {
@@ -92,7 +93,10 @@ func (srv *Server) Mount() http.Handler {
 }
 
 func (srv *Server) Run(mux http.Handler) error {
-
+	// Docs
+	docs.SwaggerInfo.Version = version
+	docs.SwaggerInfo.Host = srv.Config.ApiUrl
+	docs.SwaggerInfo.BasePath = "/v1"
 	server := &http.Server{
 		Addr:         srv.Config.Addr,
 		Handler:      mux,
