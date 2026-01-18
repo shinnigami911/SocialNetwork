@@ -1,24 +1,16 @@
 package store
 
 import (
+	"SOCIAL/internal/domain"
 	"context"
 	"database/sql"
 )
-
-type Comment struct {
-	Id        int64  `json:"id"`
-	PostID    int64  `json:"post_id"`
-	UserID    int64  `json:"user_id"`
-	Content   string `json:"content"`
-	CreatedAt string `json:"created_at"`
-	User      User   `json:"user"`
-}
 
 type CommentStore struct {
 	db *sql.DB
 }
 
-func (s *CommentStore) Create(ctx context.Context, comment *Comment) error {
+func (s *CommentStore) Create(ctx context.Context, comment *domain.Comment) error {
 	query := `
 		INSERT INTO comments (content,user_id,post_id)
 		VALUES ($1, $2, $3) RETURNING id, created_at
@@ -45,7 +37,7 @@ func (s *CommentStore) Create(ctx context.Context, comment *Comment) error {
 	return nil
 }
 
-func (s *CommentStore) GetByPostID(ctx context.Context, postId int64) ([]Comment, error) {
+func (s *CommentStore) GetByPostID(ctx context.Context, postId int64) ([]domain.Comment, error) {
 	query := `SELECT c.id,c.post_id,c.content,c.user_id,c.created_at,users.username,users.id
 			  FROM comments c JOIN users ON users.id = c.user_id 
 			  WHERE c.post_id = $1 ORDER BY c.created_at DESC`
@@ -58,10 +50,10 @@ func (s *CommentStore) GetByPostID(ctx context.Context, postId int64) ([]Comment
 		return nil, err
 	}
 	defer rows.Close()
-	var comments []Comment
+	var comments []domain.Comment
 	for rows.Next() {
-		var comment Comment
-		comment.User = User{}
+		var comment domain.Comment
+		comment.User = domain.User{}
 		err := rows.Scan(
 			&comment.Id,
 			&comment.PostID,

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"SOCIAL/internal/api/response"
+	"SOCIAL/internal/domain"
 	"SOCIAL/internal/store"
 	"context"
 	"errors"
@@ -63,7 +64,7 @@ func (h *Handler) FollowUserHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	if err := h.Store.Followers.Follow(ctx, followee.ID, payload.UserID); err != nil {
+	if err := h.Service.FollowerService.FollowUser(ctx, followee.ID, payload.UserID); err != nil {
 		switch {
 		case errors.Is(err, store.ErrConflict):
 			response.ConflictResponse(w, r, err, *h.LogHelper)
@@ -101,7 +102,7 @@ func (h *Handler) UnfollowUserHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	if err := h.Store.Followers.Unfollow(ctx, unfollowedUser.ID, payload.UserID); err != nil {
+	if err := h.Service.FollowerService.UnfollowUser(ctx, unfollowedUser.ID, payload.UserID); err != nil {
 		response.InternalServerError(w, r, err, *h.LogHelper)
 		return
 	}
@@ -122,7 +123,7 @@ func (h *Handler) UserContextMiddleware(next http.Handler) http.Handler {
 			return
 		}
 		ctx := r.Context()
-		user, err := h.Store.Users.GetByID(ctx, userID)
+		user, err := h.Service.UserService.GetUserByID(ctx, userID)
 		if err != nil {
 			switch {
 			case errors.Is(err, store.ErrNotFound):
@@ -137,7 +138,7 @@ func (h *Handler) UserContextMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-func getUserFromCtx(r *http.Request) *store.User {
-	user, _ := r.Context().Value(userCtx).(*store.User)
+func getUserFromCtx(r *http.Request) *domain.User {
+	user, _ := r.Context().Value(userCtx).(*domain.User)
 	return user
 }

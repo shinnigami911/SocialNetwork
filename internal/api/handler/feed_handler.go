@@ -44,7 +44,7 @@ func (h *Handler) GetUserFeedHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	//TO DO Revert back to authUser ID from ctx
-	feed, err := h.Store.Posts.GetUserFeed(ctx, int64(21), fq)
+	feed, err := h.Service.PostService.GetUserFeedWithPosts(ctx, int64(21), fq)
 	if err != nil {
 		response.InternalServerError(w, r, err, *h.LogHelper)
 		return

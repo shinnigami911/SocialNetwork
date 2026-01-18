@@ -1,7 +1,8 @@
 package db
 
 import (
-	"SOCIAL/internal/store"
+	"SOCIAL/internal/domain"
+	"SOCIAL/internal/service"
 	"context"
 	"fmt"
 	"log"
@@ -71,12 +72,12 @@ var commentss = []string{
 	"Thanks for the information, very useful.",
 }
 
-func Seed(store store.Storage) error {
+func Seed(svc service.Service) error {
 	ctx := context.Background()
 
 	users := generateUsers(100)
 	for _, user := range users {
-		err := store.Users.Create(ctx, user)
+		err := svc.UserService.CreateUser(ctx, user)
 		if err != nil {
 			log.Printf("Error creating user %v", err)
 			return err
@@ -85,7 +86,7 @@ func Seed(store store.Storage) error {
 
 	posts := generatePosts(200, users)
 	for _, post := range posts {
-		err := store.Posts.Create(ctx, post)
+		err := svc.PostService.CreatePost(ctx, post)
 		if err != nil {
 			log.Printf("Error creating post %v", err)
 			return err
@@ -95,7 +96,7 @@ func Seed(store store.Storage) error {
 	comments := generateComments(500, users, posts)
 
 	for _, comment := range comments {
-		err := store.Comments.Create(ctx, comment)
+		err := svc.CommentService.CreateComment(ctx, comment)
 		if err != nil {
 			log.Printf("Error creating comment %v", err)
 			return err
@@ -105,11 +106,11 @@ func Seed(store store.Storage) error {
 	return nil
 }
 
-func generateUsers(num int) []*store.User {
-	users := make([]*store.User, num)
+func generateUsers(num int) []*domain.User {
+	users := make([]*domain.User, num)
 
 	for i := 0; i < num; i++ {
-		users[i] = &store.User{
+		users[i] = &domain.User{
 			Username: usernames[i%len(usernames)] + fmt.Sprintf("%d", i),
 			Email:    usernames[i%len(usernames)] + fmt.Sprintf("%d", i) + "@balwant.com",
 			Password: "567567",
@@ -118,12 +119,12 @@ func generateUsers(num int) []*store.User {
 	return users
 }
 
-func generatePosts(num int, users []*store.User) []*store.Post {
-	posts := make([]*store.Post, num)
+func generatePosts(num int, users []*domain.User) []*domain.Post {
+	posts := make([]*domain.Post, num)
 
 	for i := 0; i < num; i++ {
 		user := users[rand.Intn(len(users))]
-		posts[i] = &store.Post{
+		posts[i] = &domain.Post{
 			UserID:  user.ID,
 			Title:   titles[rand.Intn(len(titles))],
 			Content: contents[rand.Intn(len(contents))],
@@ -133,13 +134,13 @@ func generatePosts(num int, users []*store.User) []*store.Post {
 	return posts
 }
 
-func generateComments(num int, users []*store.User, post []*store.Post) []*store.Comment {
-	comments := make([]*store.Comment, num)
+func generateComments(num int, users []*domain.User, post []*domain.Post) []*domain.Comment {
+	comments := make([]*domain.Comment, num)
 
 	for i := 0; i < num; i++ {
 		user := users[rand.Intn(len(users))]
 		post := post[rand.Intn(len(post))]
-		comments[i] = &store.Comment{
+		comments[i] = &domain.Comment{
 			UserID:  user.ID,
 			PostID:  post.ID,
 			Content: commentss[rand.Intn(len(commentss))],
