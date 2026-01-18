@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"errors"
 	"github.com/lib/pq"
-	"log"
 )
 
 type Post struct {
@@ -142,9 +141,6 @@ func (s *PostStore) GetUserFeed(ctx context.Context, userID int64, fq pagination
 			  ORDER BY p.created_at ` + fq.Sort + `
 	         LIMIT $2 OFFSET $3`
 
-	if pq.Array(fq.Tags) != nil {
-		log.Printf("balwant %v", fq.Tags)
-	}
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 	rows, err := s.db.QueryContext(ctx, query, userID, fq.Limit, fq.Offset, fq.Search, pq.Array(fq.Tags))
@@ -178,7 +174,6 @@ func (s *PostStore) GetUserFeed(ctx context.Context, userID int64, fq pagination
 		if err != nil {
 			return nil, err
 		}
-		log.Printf("balwant rrr")
 		feed = append(feed, post)
 
 	}

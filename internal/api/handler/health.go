@@ -1,19 +1,27 @@
 package handler
 
 import (
-	"SOCIAL/internal/Utils"
+	"SOCIAL/internal/api/response"
 	"net/http"
 )
 
+// healthcheckHandler godoc
+//
+//	@Summary		Healthcheck
+//	@Description	Healthcheck endpoint
+//	@Tags			ops
+//	@Produce		json
+//	@Success		200	{object}	string	"ok"
+//	@Router			/health [get]
 func (h *Handler) HealthCheckHandler(w http.ResponseWriter, r *http.Request) {
 	data := map[string]string{
 		"status":  "OK",
 		"env":     "dev",
 		"version": "1",
 	}
-	err := Utils.JsonResponse(w, http.StatusOK, data)
+	err := response.JsonResponse(w, http.StatusOK, data)
 	if err != nil {
-		Utils.InternalServerError(w, r, err)
+		response.InternalServerError(w, r, err, *h.LogHelper)
 	}
 
 }

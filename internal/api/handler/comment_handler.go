@@ -1,11 +1,12 @@
 package handler
 
 import (
-	"SOCIAL/internal/Utils"
+	"SOCIAL/internal/api/response"
 	"SOCIAL/internal/store"
-	"github.com/go-chi/chi/v5"
 	"net/http"
 	"strconv"
+
+	"github.com/go-chi/chi/v5"
 )
 
 // created so that user cannot override db or send unwanted payload like sending created at,postId etc.
@@ -14,17 +15,31 @@ type createCommentPayload struct {
 }
 
 // still need to validate something lke content length
+// CreateComment godoc
+//
+//	@Summary		Creates a comment
+//	@Description	Creates a comment
+//	@Tags			posts
+//	@Accept			json
+//	@Produce		json
+//	@Param			payload	body		createCommentPayload	true	"Comment payload"
+//	@Success		201		{object}	store.Comment
+//	@Failure		400		{object}	error
+//	@Failure		401		{object}	error
+//	@Failure		500		{object}	error
+//	@Security		ApiKeyAuth
+//	@Router			/posts [post]
 func (h *Handler) CreateCommentHandler(w http.ResponseWriter, r *http.Request) {
 	var payload createCommentPayload
-	err := Utils.ReadJSON(w, r, &payload)
+	err := response.ReadJSON(w, r, &payload)
 	idParam := chi.URLParam(r, "postID")
 	postID, err := strconv.ParseInt(idParam, 10, 64)
 	if err != nil {
-		Utils.BadRequestResponse(w, r, err)
+		response.BadRequestResponse(w, r, err, *h.LogHelper)
 		return
 	}
-	if err := Utils.Validate.Struct(payload); err != nil {
-		Utils.BadRequestResponse(w, r, err)
+	if err := response.Validate.Struct(payload); err != nil {
+		response.BadRequestResponse(w, r, err, *h.LogHelper)
 		return
 	}
 	ctx := r.Context()
@@ -36,13 +51,13 @@ func (h *Handler) CreateCommentHandler(w http.ResponseWriter, r *http.Request) {
 	//add
 	err = h.Store.Comments.Create(ctx, comment)
 	if err != nil {
-		Utils.InternalServerError(w, r, err)
+		response.InternalServerError(w, r, err, *h.LogHelper)
 		return
 	}
 
-	err = Utils.JsonResponse(w, http.StatusCreated, comment)
+	err = response.JsonResponse(w, http.StatusCreated, comment)
 	if err != nil {
-		Utils.InternalServerError(w, r, err)
+		response.InternalServerError(w, r, err, *h.LogHelper)
 		return
 	}
 }

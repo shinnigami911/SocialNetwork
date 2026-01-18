@@ -5,22 +5,24 @@ import (
 	"SOCIAL/internal/api/handler"
 	"SOCIAL/internal/configs"
 	"SOCIAL/internal/db"
+	"SOCIAL/internal/logger"
 	"SOCIAL/internal/store"
-	"context"
-	"database/sql"
+	"net/http"
+	"time"
+
+	"go.uber.org/zap"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	httpSwagger "github.com/swaggo/http-swagger/v2"
-	"log"
-	"net/http"
-	"time"
 )
 
 const version = "1.1.0"
 
 type Server struct {
-	Config configs.Config
-	Store  store.Storage
+	Config    configs.Config
+	Store     store.Storage
+	LogHelper *logger.LogHelper
 }
 
 func NewServer() (*Server, error) {
@@ -28,32 +30,32 @@ func NewServer() (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	//Logger
+	logHelper := logger.NewLogger()
+
+	//Database
 	dab, err := db.NewDbConnection(cfg)
 	if err != nil {
-		log.Panic(err)
-		dab.Close()
+		defer dab.Close()
+		logHelper.Logger.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	err = dab.PingContext(ctx)
-	if err != nil {
-		defer func(dab *sql.DB) {
-			err := dab.Close()
-			if err != nil {
-				log.Panic(err)
-			}
-		}(dab)
-		return nil, err
-	}
+	logHelper.Logger.Info("Database Connection Pool established")
+
 	storage := store.NewPostgresStorage(dab)
+
 	srv := &Server{
-		Config: cfg,
-		Store:  storage,
+		Config:    cfg,
+		Store:     storage,
+		LogHelper: logHelper,
 	}
 	return srv, nil
 }
 func (srv *Server) Mount() http.Handler {
-	h := &handler.Handler{Store: srv.Store}
+	h := &handler.Handler{
+		Store:     srv.Store,
+		LogHelper: srv.LogHelper,
+	}
 	r := chi.NewRouter()
 
 	r.Use(middleware.RequestID)
@@ -104,7 +106,17 @@ func (srv *Server) Run(mux http.Handler) error {
 		ReadTimeout:  time.Second * 10,
 		IdleTimeout:  time.Minute,
 	}
+	srv.LogHelper.Logger.Infow("server has started", "addr", srv.Config.Addr, "env", srv.Config.Env)
+	defer func(Logger *zap.SugaredLogger) {
+		err := Logger.Sync()
+		if err != nil {
 
-	log.Printf("server has started at %s", srv.Config.Addr)
-	return server.ListenAndServe()
+		}
+	}(srv.LogHelper.Logger)
+	defer srv.Store.Close()
+	err := server.ListenAndServe()
+	if err != nil {
+		return err
+	}
+	return nil
 }

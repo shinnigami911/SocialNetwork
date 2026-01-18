@@ -37,6 +37,12 @@ type Storage struct {
 		Follow(ctx context.Context, followeeID int64, followerID int64) error
 		Unfollow(ctx context.Context, followeeID int64, followerID int64) error
 	}
+
+	db *sql.DB
+}
+
+func (s *Storage) Close() error {
+	return s.db.Close()
 }
 
 func NewPostgresStorage(db *sql.DB) Storage {
@@ -45,5 +51,6 @@ func NewPostgresStorage(db *sql.DB) Storage {
 		Users:     &UserStore{db: db},
 		Comments:  &CommentStore{db: db},
 		Followers: &FollowerStore{db: db},
+		db:        db,
 	}
 }

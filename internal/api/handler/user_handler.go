@@ -1,22 +1,37 @@
 package handler
 
 import (
-	"SOCIAL/internal/Utils"
+	"SOCIAL/internal/api/response"
 	"SOCIAL/internal/store"
 	"context"
 	"errors"
-	"github.com/go-chi/chi/v5"
 	"net/http"
 	"strconv"
+
+	"github.com/go-chi/chi/v5"
 )
 
 type userKey string
 
 const userCtx userKey = "user"
 
+// GetUser godoc
+//
+//	@Summary		Fetches a user profile
+//	@Description	Fetches a user profile by ID
+//	@Tags			users
+//	@Accept			json
+//	@Produce		json
+//	@Param			id	path		int	true	"User ID"
+//	@Success		200	{object}	store.User
+//	@Failure		400	{object}	error
+//	@Failure		404	{object}	error
+//	@Failure		500	{object}	error
+//	@Security		ApiKeyAuth
+//	@Router			/users/{id} [get]
 func (h *Handler) GetUserHandler(w http.ResponseWriter, r *http.Request) {
 	user := getUserFromCtx(r)
-	err := Utils.JsonResponse(w, http.StatusOK, *user)
+	err := response.JsonResponse(w, http.StatusOK, *user)
 	if err != nil {
 		return
 	}
@@ -26,46 +41,72 @@ type FollowerUser struct {
 	UserID int64 `json:"user_id"`
 }
 
+// FollowUser godoc
+//
+//	@Summary		Follows a user
+//	@Description	Follows a user by ID
+//	@Tags			users
+//	@Accept			json
+//	@Produce		json
+//	@Param			userID	path		int		true	"User ID"
+//	@Success		204		{string}	string	"User followed"
+//	@Failure		400		{object}	error	"User payload missing"
+//	@Failure		404		{object}	error	"User not found"
+//	@Security		ApiKeyAuth
+//	@Router			/users/{userID}/follow [put]
 func (h *Handler) FollowUserHandler(w http.ResponseWriter, r *http.Request) {
 	followee := getUserFromCtx(r)
 	//TO DO Revert back to authUser ID from ctx
 	var payload FollowerUser
-	if err := Utils.ReadJSON(w, r, &payload); err != nil {
-		Utils.BadRequestResponse(w, r, err)
+	if err := response.ReadJSON(w, r, &payload); err != nil {
+		response.BadRequestResponse(w, r, err, *h.LogHelper)
 		return
 	}
 	ctx := r.Context()
 	if err := h.Store.Followers.Follow(ctx, followee.ID, payload.UserID); err != nil {
 		switch {
 		case errors.Is(err, store.ErrConflict):
-			Utils.ConflictResponse(w, r, err)
+			response.ConflictResponse(w, r, err, *h.LogHelper)
 			return
 		default:
-			Utils.InternalServerError(w, r, err)
+			response.InternalServerError(w, r, err, *h.LogHelper)
 			return
 		}
 	}
-	err := Utils.JsonResponse(w, http.StatusNoContent, nil)
+	err := response.JsonResponse(w, http.StatusNoContent, nil)
 	if err != nil {
 		return
 	}
 }
 
+// UnfollowUser gdoc
+//
+//	@Summary		Unfollow a user
+//	@Description	Unfollow a user by ID
+//	@Tags			users
+//	@Accept			json
+//	@Produce		json
+//	@Param			userID	path		int		true	"User ID"
+//	@Success		204		{string}	string	"User unfollowed"
+//	@Failure		400		{object}	error	"User payload missing"
+//	@Failure		404		{object}	error	"User not found"
+//	@Security		ApiKeyAuth
+//	@Router			/users/{userID}/unfollow [put]
 func (h *Handler) UnfollowUserHandler(w http.ResponseWriter, r *http.Request) {
 	unfollowedUser := getUserFromCtx(r)
 	//TO DO Revert back to authUser ID from ctx
 	var payload FollowerUser
-	if err := Utils.ReadJSON(w, r, &payload); err != nil {
-		Utils.BadRequestResponse(w, r, err)
+	if err := response.ReadJSON(w, r, &payload); err != nil {
+		response.BadRequestResponse(w, r, err, *h.LogHelper)
 		return
 	}
 	ctx := r.Context()
 	if err := h.Store.Followers.Unfollow(ctx, unfollowedUser.ID, payload.UserID); err != nil {
-		Utils.InternalServerError(w, r, err)
+		response.InternalServerError(w, r, err, *h.LogHelper)
 		return
 	}
 
-	err := Utils.JsonResponse(w, http.StatusNoContent, nil)
+	err := response.JsonResponse(w, http.StatusNoContent, nil)
 	if err != nil {
 		return
 	}
@@ -77,7 +118,7 @@ func (h *Handler) UserContextMiddleware(next http.Handler) http.Handler {
 		idParam := chi.URLParam(r, "userID")
 		userID, err := strconv.ParseInt(idParam, 10, 64)
 		if err != nil {
-			Utils.InternalServerError(w, r, err)
+			response.InternalServerError(w, r, err, *h.LogHelper)
 			return
 		}
 		ctx := r.Context()
@@ -85,9 +126,9 @@ func (h *Handler) UserContextMiddleware(next http.Handler) http.Handler {
 		if err != nil {
 			switch {
 			case errors.Is(err, store.ErrNotFound):
-				Utils.NotFoundResponse(w, r, err)
+				response.NotFoundResponse(w, r, err, *h.LogHelper)
 			default:
-				Utils.InternalServerError(w, r, err)
+				response.InternalServerError(w, r, err, *h.LogHelper)
 			}
 			return
 		}
