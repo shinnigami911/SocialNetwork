@@ -1,6 +1,7 @@
 package store
 
 import (
+	"SOCIAL/internal/pagination"
 	"context"
 	"database/sql"
 	"errors"
@@ -19,6 +20,7 @@ type Storage struct {
 		GetByID(ctx context.Context, postID int64) (*Post, error)
 		Delete(ctx context.Context, postID int64) error
 		Update(ctx context.Context, post *Post) error
+		GetUserFeed(context.Context, int64, pagination.PaginatedFeedQuery) ([]PostWithMetadata, error)
 	}
 
 	Users interface {
@@ -35,6 +37,12 @@ type Storage struct {
 		Follow(ctx context.Context, followeeID int64, followerID int64) error
 		Unfollow(ctx context.Context, followeeID int64, followerID int64) error
 	}
+
+	db *sql.DB
+}
+
+func (s *Storage) Close() error {
+	return s.db.Close()
 }
 
 func NewPostgresStorage(db *sql.DB) Storage {
@@ -43,5 +51,6 @@ func NewPostgresStorage(db *sql.DB) Storage {
 		Users:     &UserStore{db: db},
 		Comments:  &CommentStore{db: db},
 		Followers: &FollowerStore{db: db},
+		db:        db,
 	}
 }
