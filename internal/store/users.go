@@ -1,23 +1,17 @@
 package store
 
 import (
+	"SOCIAL/internal/domain"
 	"context"
 	"database/sql"
 	"errors"
 )
 
-type User struct {
-	ID        int64  `json:"id"`
-	Username  string `json:"username"`
-	Email     string `json:"email"`
-	Password  string `json:"-"` // do not return in json response
-	CreatedAt string `json:"created_at"`
-}
 type UserStore struct {
 	db *sql.DB
 }
 
-func (s *UserStore) Create(ctx context.Context, user *User) error {
+func (s *UserStore) Create(ctx context.Context, user *domain.User) error {
 	query := `
 		INSERT INTO users (username,email,password)
 		VALUES ($1, $2, $3) RETURNING id, created_at
@@ -44,8 +38,8 @@ func (s *UserStore) Create(ctx context.Context, user *User) error {
 	return nil
 }
 
-func (s *UserStore) GetByID(ctx context.Context, userId int64) (*User, error) {
-	var user = &User{}
+func (s *UserStore) GetByID(ctx context.Context, userId int64) (*domain.User, error) {
+	var user = &domain.User{}
 	query := `
 		SELECT id,email,username,password,created_at FROM users WHERE id = $1
 		`

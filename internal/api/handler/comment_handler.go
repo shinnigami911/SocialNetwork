@@ -2,7 +2,7 @@ package handler
 
 import (
 	"SOCIAL/internal/api/response"
-	"SOCIAL/internal/store"
+	"SOCIAL/internal/domain"
 	"net/http"
 	"strconv"
 
@@ -43,13 +43,13 @@ func (h *Handler) CreateCommentHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	comment := &store.Comment{
+	comment := &domain.Comment{
 		Content: payload.Content,
 		UserID:  1, //change after auth
 		PostID:  postID,
 	}
 	//add
-	err = h.Store.Comments.Create(ctx, comment)
+	err = h.Service.CommentService.CreateComment(ctx, comment)
 	if err != nil {
 		response.InternalServerError(w, r, err, *h.LogHelper)
 		return

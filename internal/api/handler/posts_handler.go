@@ -2,6 +2,8 @@ package handler
 
 import (
 	"SOCIAL/internal/api/response"
+	"SOCIAL/internal/domain"
+	"SOCIAL/internal/service"
 	"SOCIAL/internal/store"
 	"context"
 	"errors"
@@ -48,13 +50,15 @@ func (h *Handler) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	post := &store.Post{
+
+	post := &domain.Post{
 		Title:   payload.Title,
 		Content: payload.Content,
 		Tags:    payload.Tags,
 		UserID:  1, //TO DO Revert back to authUser ID from ctx
 	}
-	err = h.Store.Posts.Create(ctx, post)
+
+	err = h.Service.PostService.CreatePost(ctx, post)
 	if err != nil {
 		response.InternalServerError(w, r, err, *h.LogHelper)
 		return
@@ -83,7 +87,7 @@ func (h *Handler) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) GetPostHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	post := getPostFromCtx(r)
-	comments, err := h.Store.Comments.GetByPostID(ctx, post.ID)
+	comments, err := h.Service.CommentService.GetCommentByPostID(ctx, post.ID)
 	if err != nil {
 		response.InternalServerError(w, r, err, *h.LogHelper)
 		return
@@ -117,7 +121,7 @@ func (h *Handler) DeletePostHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	err = h.Store.Posts.Delete(ctx, postID)
+	err = h.Service.PostService.DeletePost(ctx, postID)
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrNotFound):
@@ -165,15 +169,12 @@ func (h *Handler) UpdatePostHandler(w http.ResponseWriter, r *http.Request) {
 		response.BadRequestResponse(w, r, err, *h.LogHelper)
 		return
 	}
-	if payload.Content != nil {
-		post.Content = *payload.Content
-	}
 
-	if payload.Title != nil {
-		post.Title = *payload.Title
-	}
+	err = h.Service.PostService.UpdatePost(r.Context(), service.UpdatePostParams{
+		Title:   payload.Title,
+		Content: payload.Content,
+	})
 
-	err = h.Store.Posts.Update(r.Context(), post)
 	if err != nil {
 		response.InternalServerError(w, r, err, *h.LogHelper)
 		return
@@ -194,7 +195,7 @@ func (h *Handler) PostContextMiddleware(next http.Handler) http.Handler {
 			return
 		}
 		ctx := r.Context()
-		post, err := h.Store.Posts.GetByID(ctx, postID)
+		post, err := h.Service.PostService.GetPostByID(ctx, postID)
 		if err != nil {
 			switch {
 			case errors.Is(err, store.ErrNotFound):
@@ -209,7 +210,7 @@ func (h *Handler) PostContextMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-func getPostFromCtx(r *http.Request) *store.Post {
-	post, _ := r.Context().Value(postCtx).(*store.Post)
+func getPostFromCtx(r *http.Request) *domain.Post {
+	post, _ := r.Context().Value(postCtx).(*domain.Post)
 	return post
 }

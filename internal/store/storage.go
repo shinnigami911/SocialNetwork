@@ -1,6 +1,7 @@
 package store
 
 import (
+	"SOCIAL/internal/domain"
 	"SOCIAL/internal/pagination"
 	"context"
 	"database/sql"
@@ -16,21 +17,21 @@ var (
 
 type Storage struct {
 	Posts interface {
-		Create(ctx context.Context, post *Post) error
-		GetByID(ctx context.Context, postID int64) (*Post, error)
+		Create(ctx context.Context, post *domain.Post) error
+		GetByID(ctx context.Context, postID int64) (*domain.Post, error)
 		Delete(ctx context.Context, postID int64) error
-		Update(ctx context.Context, post *Post) error
-		GetUserFeed(context.Context, int64, pagination.PaginatedFeedQuery) ([]PostWithMetadata, error)
+		Update(ctx context.Context, post *domain.Post) error
+		GetUserFeed(context.Context, int64, pagination.PaginatedFeedQuery) ([]domain.PostWithMetadata, error)
 	}
 
 	Users interface {
-		Create(ctx context.Context, user *User) error
-		GetByID(ctx context.Context, userID int64) (*User, error)
+		Create(ctx context.Context, user *domain.User) error
+		GetByID(ctx context.Context, userID int64) (*domain.User, error)
 	}
 
 	Comments interface {
-		Create(ctx context.Context, comment *Comment) error
-		GetByPostID(context.Context, int64) ([]Comment, error)
+		Create(ctx context.Context, comment *domain.Comment) error
+		GetByPostID(context.Context, int64) ([]domain.Comment, error)
 	}
 
 	Followers interface {

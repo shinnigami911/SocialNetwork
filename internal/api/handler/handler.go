@@ -2,10 +2,10 @@ package handler
 
 import (
 	"SOCIAL/internal/logger"
-	"SOCIAL/internal/store"
+	"SOCIAL/internal/service"
 )
 
 type Handler struct {
-	Store     store.Storage
 	LogHelper *logger.LogHelper
+	Service   service.Service
 }

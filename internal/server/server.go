@@ -6,6 +6,7 @@ import (
 	"SOCIAL/internal/configs"
 	"SOCIAL/internal/db"
 	"SOCIAL/internal/logger"
+	"SOCIAL/internal/service"
 	"SOCIAL/internal/store"
 	"net/http"
 	"time"
@@ -23,6 +24,7 @@ type Server struct {
 	Config    configs.Config
 	Store     store.Storage
 	LogHelper *logger.LogHelper
+	Service   service.Service
 }
 
 func NewServer() (*Server, error) {
@@ -44,17 +46,20 @@ func NewServer() (*Server, error) {
 
 	storage := store.NewPostgresStorage(dab)
 
+	svc := service.NewService(storage)
+
 	srv := &Server{
 		Config:    cfg,
 		Store:     storage,
 		LogHelper: logHelper,
+		Service:   svc,
 	}
 	return srv, nil
 }
 func (srv *Server) Mount() http.Handler {
 	h := &handler.Handler{
-		Store:     srv.Store,
 		LogHelper: srv.LogHelper,
+		Service:   srv.Service,
 	}
 	r := chi.NewRouter()
 
