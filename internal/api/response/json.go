@@ -1,4 +1,4 @@
-package Utils
+package response
 
 import (
 	"encoding/json"
