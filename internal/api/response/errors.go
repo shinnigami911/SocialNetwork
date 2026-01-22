@@ -18,7 +18,7 @@ func BadRequestResponse(w http.ResponseWriter, r *http.Request, err error, logHe
 
 func NotFoundResponse(w http.ResponseWriter, r *http.Request, err error, logHelper logger.LogHelper) {
 	logHelper.Logger.Warnf("not found error", "method", r.Method, "path", r.URL.Path, "error", err.Error())
-	WriteJSONError(w, http.StatusBadRequest, "not found")
+	WriteJSONError(w, http.StatusNotFound, "not found")
 }
 
 func ConflictResponse(w http.ResponseWriter, r *http.Request, err error, logHelper logger.LogHelper) {

@@ -6,6 +6,7 @@ import (
 	"SOCIAL/internal/store"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"github.com/google/uuid"
 	"net/http"
 )
@@ -16,7 +17,12 @@ type RegisterUserPayload struct {
 	Password string `json:"password" validate:"required,min=8,max=72"`
 }
 
-// registerUserHandler godoc
+type UserWithToken struct {
+	*domain.User
+	Token string `json:"token"`
+}
+
+// RegisterUser godoc
 //
 //	@Summary		Register a user
 //	@Description	Register a user
@@ -24,13 +30,13 @@ type RegisterUserPayload struct {
 //	@Accept			json
 //	@Produce		json
 //	@Param			payload	body		RegisterUserPayload	true	"User credentials"
-//	@Success		201		{object}	domain.User   "User Registered"
+//	@Success		201		{object}	UserWithToken		"User Registered"
 //	@Failure		400		{object}	error
 //	@Failure		500		{object}	error
-//	@Router			/authentication/{users} [post]
+//	@Router			/authentication/user [post]
 func (h *Handler) RegisterUserHandler(w http.ResponseWriter, r *http.Request) {
 	var payload RegisterUserPayload
-	err := response.ReadJSON(w, r, payload)
+	err := response.ReadJSON(w, r, &payload)
 	if err != nil {
 		response.BadRequestResponse(w, r, err, *h.LogHelper)
 		return
@@ -41,7 +47,7 @@ func (h *Handler) RegisterUserHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := domain.User{
+	user := &domain.User{
 		Username: payload.Username,
 		Email:    payload.Email,
 	}
@@ -57,21 +63,24 @@ func (h *Handler) RegisterUserHandler(w http.ResponseWriter, r *http.Request) {
 	hash := sha256.Sum256([]byte(plainToken))
 	tokenHash := hex.EncodeToString(hash[:])
 	//store the user
-	err = h.Service.AuthService.CreateAndInviteUser(ctx, &user, tokenHash, h.Config.Mail.Exp)
+	err = h.Service.AuthService.CreateAndInviteUser(ctx, user, tokenHash, h.Config.Mail.Exp)
 	if err != nil {
-		switch err {
-		case store.ErrDuplicateEmail:
+		switch {
+		case errors.Is(err, store.ErrDuplicateEmail):
 			response.BadRequestResponse(w, r, err, *h.LogHelper)
-		case store.ErrDuplicateUsername:
+		case errors.Is(err, store.ErrDuplicateUsername):
 			response.BadRequestResponse(w, r, err, *h.LogHelper)
 		default:
 			response.InternalServerError(w, r, err, *h.LogHelper)
 		}
 		return
 	}
-	//send email
-
-	if err := response.JsonResponse(w, http.StatusCreated, nil); err != nil {
+	//send email 8222de96-330e-4798-ab33-dc36d23319c6
+	userWithToken := UserWithToken{
+		User:  user,
+		Token: plainToken,
+	}
+	if err := response.JsonResponse(w, http.StatusCreated, userWithToken); err != nil {
 		response.InternalServerError(w, r, err, *h.LogHelper)
 		return
 	}

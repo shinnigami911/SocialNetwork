@@ -32,7 +32,7 @@ const postCtx postKey = "post" //we do this to avoid bug : another middleware ca
 //	@Accept			json
 //	@Produce		json
 //	@Param			payload	body		createPostPayload	true	"Post payload"
-//	@Success		201		{object}	store.Post
+//	@Success		201		{object}	domain.Post
 //	@Failure		400		{object}	error
 //	@Failure		401		{object}	error
 //	@Failure		500		{object}	error
@@ -79,7 +79,7 @@ func (h *Handler) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 //	@Accept			json
 //	@Produce		json
 //	@Param			id	path		int	true	"Post ID"
-//	@Success		200	{object}	store.Post
+//	@Success		200	{object}	domain.Post
 //	@Failure		404	{object}	error
 //	@Failure		500	{object}	error
 //	@Security		ApiKeyAuth

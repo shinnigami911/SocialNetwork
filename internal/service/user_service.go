@@ -4,11 +4,15 @@ import (
 	"SOCIAL/internal/domain"
 	"SOCIAL/internal/store"
 	"context"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
 )
 
 type UserService interface {
-	CreateUser(ctx context.Context, user *domain.User, token string) error
+	CreateUser(ctx context.Context, tx *sql.Tx, user *domain.User) error
 	GetUserByID(ctx context.Context, userID int64) (*domain.User, error)
+	ActivateUser(ctx context.Context, token string) error
 }
 
 type userService struct {
@@ -19,10 +23,16 @@ func NewUserService(store store.Storage) UserService {
 	return &userService{store: store}
 }
 
-func (s *userService) CreateUser(ctx context.Context, user *domain.User, token string) error {
-	return s.store.Users.CreateAndInvite(ctx, user, token)
+func (s *userService) CreateUser(ctx context.Context, tx *sql.Tx, user *domain.User) error {
+	return s.store.Users.Create(ctx, tx, user)
 }
 
 func (s *userService) GetUserByID(ctx context.Context, userID int64) (*domain.User, error) {
 	return s.store.Users.GetByID(ctx, userID)
+}
+
+func (s *userService) ActivateUser(ctx context.Context, token string) error {
+	hash := sha256.Sum256([]byte(token))
+	tokenHash := hex.EncodeToString(hash[:])
+	return s.store.Users.Activate(ctx, tokenHash)
 }

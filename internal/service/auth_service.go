@@ -8,7 +8,7 @@ import (
 )
 
 type AuthService interface {
-	CreateAndInviteUser(ctx context.Context, user *domain.User, token string, invitaionExp time.Duration) error
+	CreateAndInviteUser(ctx context.Context, user *domain.User, token string, invitationExp time.Duration) error
 }
 
 type authService struct {

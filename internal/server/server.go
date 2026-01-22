@@ -84,6 +84,7 @@ func (srv *Server) Mount() http.Handler {
 		})
 
 		r.Route("/users", func(r chi.Router) {
+			r.Put("/activate/{token}", h.ActivateUserHandler)
 			//r.Post("/", app.createUserHandler)
 			r.Route("/{userID}", func(r chi.Router) {
 				r.Use(h.UserContextMiddleware)
