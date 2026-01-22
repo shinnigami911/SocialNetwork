@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"SOCIAL/internal/configs"
 	"SOCIAL/internal/logger"
 	"SOCIAL/internal/service"
 )
@@ -8,4 +9,5 @@ import (
 type Handler struct {
 	LogHelper *logger.LogHelper
 	Service   service.Service
+	Config    configs.Config
 }

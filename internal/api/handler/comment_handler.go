@@ -23,7 +23,7 @@ type createCommentPayload struct {
 //	@Accept			json
 //	@Produce		json
 //	@Param			payload	body		createCommentPayload	true	"Comment payload"
-//	@Success		201		{object}	store.Comment
+//	@Success		201		{object}	domain.Comment
 //	@Failure		400		{object}	error
 //	@Failure		401		{object}	error
 //	@Failure		500		{object}	error

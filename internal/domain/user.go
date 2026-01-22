@@ -1,9 +1,28 @@
 package domain
 
+import "golang.org/x/crypto/bcrypt"
+
 type User struct {
-	ID        int64  `json:"id"`
-	Username  string `json:"username"`
-	Email     string `json:"email"`
-	Password  string `json:"-"` // do not return in json response
-	CreatedAt string `json:"created_at"`
+	ID        int64    `json:"id"`
+	Username  string   `json:"username"`
+	Email     string   `json:"email"`
+	Password  Password `json:"-"` // do not return in json response
+	CreatedAt string   `json:"created_at"`
+}
+
+type Password struct {
+	Text *string
+	Hash []byte
+}
+
+// TO DO move it to service layer
+func (p *Password) Set(passwordText string) error {
+	hash, err := bcrypt.GenerateFromPassword([]byte(passwordText), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+
+	p.Text = &passwordText
+	p.Hash = hash
+	return nil
 }

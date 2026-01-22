@@ -10,6 +10,7 @@ type Service struct {
 	UserService     UserService
 	CommentService  CommentService
 	FollowerService FollowerService
+	AuthService     AuthService
 }
 
 // NewService creates the service layer, injecting dependencies (Store)
@@ -19,5 +20,6 @@ func NewService(store store.Storage) Service {
 		UserService:     NewUserService(store),
 		CommentService:  NewCommentService(store),
 		FollowerService: NewFollowerService(store),
+		AuthService:     NewAuthService(store),
 	}
 }

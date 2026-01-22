@@ -44,7 +44,7 @@ func NewServer() (*Server, error) {
 	}
 	logHelper.Logger.Info("Database Connection Pool established")
 
-	storage := store.NewPostgresStorage(dab)
+	storage := store.NewStorage(dab)
 
 	svc := service.NewService(storage)
 
@@ -60,6 +60,7 @@ func (srv *Server) Mount() http.Handler {
 	h := &handler.Handler{
 		LogHelper: srv.LogHelper,
 		Service:   srv.Service,
+		Config:    srv.Config,
 	}
 	r := chi.NewRouter()
 
@@ -94,6 +95,11 @@ func (srv *Server) Mount() http.Handler {
 				r.Get("/feed", h.GetUserFeedHandler)
 			})
 		})
+
+		//Public routes
+		r.Route("/authentication", func(r chi.Router) {
+			r.Post("/user", h.RegisterUserHandler)
+		})
 	})
 
 	return r
@@ -118,7 +124,7 @@ func (srv *Server) Run(mux http.Handler) error {
 
 		}
 	}(srv.LogHelper.Logger)
-	defer srv.Store.Close()
+	defer srv.Store.CloseDb()
 	err := server.ListenAndServe()
 	if err != nil {
 		return err

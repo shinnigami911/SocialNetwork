@@ -7,7 +7,7 @@ import (
 )
 
 type UserService interface {
-	CreateUser(ctx context.Context, user *domain.User) error
+	CreateUser(ctx context.Context, user *domain.User, token string) error
 	GetUserByID(ctx context.Context, userID int64) (*domain.User, error)
 }
 
@@ -19,8 +19,8 @@ func NewUserService(store store.Storage) UserService {
 	return &userService{store: store}
 }
 
-func (s *userService) CreateUser(ctx context.Context, user *domain.User) error {
-	return s.store.Users.Create(ctx, user)
+func (s *userService) CreateUser(ctx context.Context, user *domain.User, token string) error {
+	return s.store.Users.CreateAndInvite(ctx, user, token)
 }
 
 func (s *userService) GetUserByID(ctx context.Context, userID int64) (*domain.User, error) {
