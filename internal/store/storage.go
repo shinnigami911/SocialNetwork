@@ -25,10 +25,12 @@ type Storage struct {
 	}
 
 	Users interface {
-		create(ctx context.Context, tx *sql.Tx, user *domain.User) error
+		Create(ctx context.Context, tx *sql.Tx, user *domain.User) error
 		GetByID(ctx context.Context, userID int64) (*domain.User, error)
 		CreateAndInvite(ctx context.Context, user *domain.User, token string, invitationExp time.Duration) error
 		createUserInvitation(context.Context, *sql.Tx, string, time.Duration, int64) error
+		Activate(ctx context.Context, token string) error
+		getByToken(ctx context.Context, tx *sql.Tx, token string) (*domain.User, error)
 	}
 
 	Comments interface {

@@ -30,7 +30,7 @@ func main() {
 
 	log.Println("DB connection is being established")
 	storage := store.NewStorage(dab)
-	err = db.Seed(service.NewService(storage))
+	err = db.Seed(service.NewService(storage), dab)
 	if err != nil {
 		log.Printf("Error while running seed with error %v", err)
 		return

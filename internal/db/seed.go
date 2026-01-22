@@ -4,6 +4,7 @@ import (
 	"SOCIAL/internal/domain"
 	"SOCIAL/internal/service"
 	"context"
+	"database/sql"
 	"fmt"
 	"log"
 	"math/rand"
@@ -72,17 +73,20 @@ var commentss = []string{
 	"Thanks for the information, very useful.",
 }
 
-func Seed(svc service.Service) error {
+func Seed(svc service.Service, db *sql.DB) error {
 	ctx := context.Background()
 
 	users := generateUsers(100)
+	tx, _ := db.BeginTx(ctx, nil)
 	for _, user := range users {
-		err := svc.UserService.CreateUser(ctx, user)
+		err := svc.UserService.CreateUser(ctx, tx, user)
 		if err != nil {
+			_ = tx.Rollback()
 			log.Printf("Error creating user %v", err)
 			return err
 		}
 	}
+	tx.Commit()
 
 	posts := generatePosts(200, users)
 	for _, post := range posts {

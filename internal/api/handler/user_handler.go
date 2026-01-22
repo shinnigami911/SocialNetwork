@@ -114,6 +114,37 @@ func (h *Handler) UnfollowUserHandler(w http.ResponseWriter, r *http.Request) {
 
 }
 
+// ActivateUser godoc
+//
+//	@Summary		Activates/Register a user
+//	@Description	Activates/Register a user by invitation token
+//	@Tags			users
+//	@Produce		json
+//	@Param			token	path		string	true	"Invitation token"
+//	@Success		204		{string}	string	"User activated"
+//	@Failure		404		{object}	error
+//	@Failure		500		{object}	error
+//	@Security		ApiKeyAuth
+//	@Router			/users/activate/{token} [put]
+func (h *Handler) ActivateUserHandler(w http.ResponseWriter, r *http.Request) {
+	token := chi.URLParam(r, "token")
+	ctx := r.Context()
+	err := h.Service.UserService.ActivateUser(ctx, token)
+	if err != nil {
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+			response.NotFoundResponse(w, r, err, *h.LogHelper)
+		default:
+			response.InternalServerError(w, r, err, *h.LogHelper)
+		}
+		return
+	}
+	if err := response.JsonResponse(w, http.StatusNoContent, nil); err != nil {
+		response.InternalServerError(w, r, err, *h.LogHelper)
+	}
+	return
+}
+
 func (h *Handler) UserContextMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		idParam := chi.URLParam(r, "userID")

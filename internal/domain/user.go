@@ -8,6 +8,7 @@ type User struct {
 	Email     string   `json:"email"`
 	Password  Password `json:"-"` // do not return in json response
 	CreatedAt string   `json:"created_at"`
+	IsActive  bool     `json:"is_active"`
 }
 
 type Password struct {
