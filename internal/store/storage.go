@@ -25,8 +25,10 @@ type Storage struct {
 	}
 
 	Users interface {
-		Create(ctx context.Context, user *domain.User) error
+		create(ctx context.Context, tx *sql.Tx, user *domain.User) error
 		GetByID(ctx context.Context, userID int64) (*domain.User, error)
+		CreateAndInvite(ctx context.Context, user *domain.User, token string, invitationExp time.Duration) error
+		createUserInvitation(context.Context, *sql.Tx, string, time.Duration, int64) error
 	}
 
 	Comments interface {
@@ -42,11 +44,11 @@ type Storage struct {
 	db *sql.DB
 }
 
-func (s *Storage) Close() error {
+func (s *Storage) CloseDb() error {
 	return s.db.Close()
 }
 
-func NewPostgresStorage(db *sql.DB) Storage {
+func NewStorage(db *sql.DB) Storage {
 	return Storage{
 		Posts:     &PostStore{db: db},
 		Users:     &UserStore{db: db},
@@ -54,4 +56,16 @@ func NewPostgresStorage(db *sql.DB) Storage {
 		Followers: &FollowerStore{db: db},
 		db:        db,
 	}
+}
+
+func withTx(db *sql.DB, ctx context.Context, fn func(db *sql.Tx) error) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	if err := fn(tx); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	return tx.Commit()
 }

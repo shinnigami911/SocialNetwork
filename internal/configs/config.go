@@ -2,6 +2,7 @@ package configs
 
 import (
 	"SOCIAL/internal/env"
+	"time"
 )
 
 type Config struct {
@@ -9,6 +10,11 @@ type Config struct {
 	Db     DbConfig
 	Env    string
 	ApiUrl string
+	Mail   mailConfig
+}
+
+type mailConfig struct {
+	Exp time.Duration
 }
 
 type DbConfig struct {
@@ -29,6 +35,9 @@ func LoadConfig() (Config, error) {
 			MaxIdleTime:  env.GetString("DB_MAX_IDLE_TIME", "15m"),
 		},
 		Env: env.GetString("env", "dev"),
+		Mail: mailConfig{
+			Exp: time.Hour * 24 * 3, //3 days
+		},
 	}
 	return cfg, nil
 }

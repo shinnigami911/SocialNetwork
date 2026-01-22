@@ -3,6 +3,7 @@ package main
 import (
 	"SOCIAL/internal/configs"
 	"SOCIAL/internal/db"
+	"SOCIAL/internal/service"
 	"SOCIAL/internal/store"
 	"database/sql"
 	"log"
@@ -28,8 +29,8 @@ func main() {
 	}(dab)
 
 	log.Println("DB connection is being established")
-	storage := store.NewPostgresStorage(dab)
-	err = db.Seed(storage)
+	storage := store.NewStorage(dab)
+	err = db.Seed(service.NewService(storage))
 	if err != nil {
 		log.Printf("Error while running seed with error %v", err)
 		return

@@ -113,7 +113,6 @@ func generateUsers(num int) []*domain.User {
 		users[i] = &domain.User{
 			Username: usernames[i%len(usernames)] + fmt.Sprintf("%d", i),
 			Email:    usernames[i%len(usernames)] + fmt.Sprintf("%d", i) + "@balwant.com",
-			Password: "567567",
 		}
 	}
 	return users
