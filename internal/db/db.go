@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-func NewDbConnection(cfg configs.Config) (*sql.DB, error) {
+func NewDbConnection(cfg *configs.Config) (*sql.DB, error) {
 	db, err := sql.Open("postgres", cfg.Db.Addr)
 	if err != nil {
 		return nil, err

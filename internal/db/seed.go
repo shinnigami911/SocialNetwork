@@ -73,7 +73,7 @@ var commentss = []string{
 	"Thanks for the information, very useful.",
 }
 
-func Seed(svc service.Service, db *sql.DB) error {
+func Seed(svc *service.Service, db *sql.DB) error {
 	ctx := context.Background()
 
 	users := generateUsers(100)

@@ -45,7 +45,7 @@ type DbConfig struct {
 	MaxIdleTime  string
 }
 
-func LoadConfig() (Config, error) {
+func LoadConfig() (*Config, error) {
 	cfg := Config{
 		Addr:        env.GetString("ADDR", ":3000"),
 		ApiUrl:      env.GetString("EXTERNAL_URL", "localhost:3000"),
@@ -74,5 +74,5 @@ func LoadConfig() (Config, error) {
 			},
 		},
 	}
-	return cfg, nil
+	return &cfg, nil
 }

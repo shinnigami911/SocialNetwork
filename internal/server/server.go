@@ -23,10 +23,10 @@ import (
 const version = "1.1.0"
 
 type Server struct {
-	Config    configs.Config
-	Store     store.Storage
+	Config    *configs.Config
+	Store     *store.Storage
 	LogHelper *logger.LogHelper
-	Service   service.Service
+	Service   *service.Service
 	mailer    mailer.Client
 }
 

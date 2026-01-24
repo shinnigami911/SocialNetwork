@@ -9,7 +9,7 @@ import (
 
 type Handler struct {
 	LogHelper *logger.LogHelper
-	Service   service.Service
-	Config    configs.Config
+	Service   *service.Service
+	Config    *configs.Config
 	Mailer    mailer.Client
 }

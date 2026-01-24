@@ -12,10 +12,10 @@ type AuthService interface {
 }
 
 type authService struct {
-	store store.Storage
+	store *store.Storage
 }
 
-func NewAuthService(store store.Storage) AuthService {
+func NewAuthService(store *store.Storage) AuthService {
 	return &authService{store: store}
 }
 
