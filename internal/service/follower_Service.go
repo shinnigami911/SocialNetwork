@@ -11,10 +11,10 @@ type FollowerService interface {
 }
 
 type followService struct {
-	store store.Storage
+	store *store.Storage
 }
 
-func NewFollowerService(store store.Storage) FollowerService {
+func NewFollowerService(store *store.Storage) FollowerService {
 	return &followService{store: store}
 }
 

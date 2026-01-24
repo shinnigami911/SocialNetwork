@@ -12,10 +12,10 @@ type CommentService interface {
 }
 
 type commentService struct {
-	store store.Storage
+	store *store.Storage
 }
 
-func NewCommentService(store store.Storage) CommentService {
+func NewCommentService(store *store.Storage) CommentService {
 	return &commentService{store: store}
 }
 

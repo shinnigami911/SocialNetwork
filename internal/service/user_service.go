@@ -17,10 +17,10 @@ type UserService interface {
 }
 
 type userService struct {
-	store store.Storage
+	store *store.Storage
 }
 
-func NewUserService(store store.Storage) UserService {
+func NewUserService(store *store.Storage) UserService {
 	return &userService{store: store}
 }
 

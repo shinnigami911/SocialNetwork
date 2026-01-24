@@ -21,10 +21,10 @@ type PostService interface {
 }
 
 type postService struct {
-	store store.Storage
+	store *store.Storage
 }
 
-func NewPostService(store store.Storage) PostService {
+func NewPostService(store *store.Storage) PostService {
 	return &postService{store: store}
 }
 

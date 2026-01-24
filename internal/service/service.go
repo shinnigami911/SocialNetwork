@@ -14,8 +14,8 @@ type Service struct {
 }
 
 // NewService creates the service layer, injecting dependencies (Store)
-func NewService(store store.Storage) Service {
-	return Service{
+func NewService(store *store.Storage) *Service {
+	return &Service{
 		PostService:     NewPostService(store),
 		UserService:     NewUserService(store),
 		CommentService:  NewCommentService(store),

@@ -50,8 +50,8 @@ func (s *Storage) CloseDb() error {
 	return s.db.Close()
 }
 
-func NewStorage(db *sql.DB) Storage {
-	return Storage{
+func NewStorage(db *sql.DB) *Storage {
+	return &Storage{
 		Posts:     &PostStore{db: db},
 		Users:     &UserStore{db: db},
 		Comments:  &CommentStore{db: db},
