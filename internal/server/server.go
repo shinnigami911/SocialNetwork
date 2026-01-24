@@ -6,6 +6,7 @@ import (
 	"SOCIAL/internal/configs"
 	"SOCIAL/internal/db"
 	"SOCIAL/internal/logger"
+	"SOCIAL/internal/mailer"
 	"SOCIAL/internal/service"
 	"SOCIAL/internal/store"
 	"net/http"
@@ -25,6 +26,7 @@ type Server struct {
 	Store     store.Storage
 	LogHelper *logger.LogHelper
 	Service   service.Service
+	mailer    mailer.Client
 }
 
 func NewServer() (*Server, error) {
@@ -45,6 +47,11 @@ func NewServer() (*Server, error) {
 	logHelper.Logger.Info("Database Connection Pool established")
 
 	storage := store.NewStorage(dab)
+	//mailerClient := mailer.NewSendgrid(cfg.Mail.SendGrid.ApiKey, cfg.Mail.FromEmail)
+	mailerClient, err := mailer.NewMailTrapClient(cfg.Mail.MailTrap.ApiKey, cfg.Mail.FromEmail)
+	if err != nil {
+		logHelper.Logger.Fatal(err)
+	}
 
 	svc := service.NewService(storage)
 
@@ -53,6 +60,7 @@ func NewServer() (*Server, error) {
 		Store:     storage,
 		LogHelper: logHelper,
 		Service:   svc,
+		mailer:    mailerClient,
 	}
 	return srv, nil
 }
@@ -61,6 +69,7 @@ func (srv *Server) Mount() http.Handler {
 		LogHelper: srv.LogHelper,
 		Service:   srv.Service,
 		Config:    srv.Config,
+		Mailer:    srv.mailer,
 	}
 	r := chi.NewRouter()
 

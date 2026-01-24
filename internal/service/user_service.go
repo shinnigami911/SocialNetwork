@@ -13,6 +13,7 @@ type UserService interface {
 	CreateUser(ctx context.Context, tx *sql.Tx, user *domain.User) error
 	GetUserByID(ctx context.Context, userID int64) (*domain.User, error)
 	ActivateUser(ctx context.Context, token string) error
+	Delete(ctx context.Context, userID int64) error
 }
 
 type userService struct {
@@ -35,4 +36,8 @@ func (s *userService) ActivateUser(ctx context.Context, token string) error {
 	hash := sha256.Sum256([]byte(token))
 	tokenHash := hex.EncodeToString(hash[:])
 	return s.store.Users.Activate(ctx, tokenHash)
+}
+
+func (s *userService) Delete(ctx context.Context, userID int64) error {
+	return s.store.Users.Delete(ctx, userID)
 }

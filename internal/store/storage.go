@@ -30,7 +30,7 @@ type Storage struct {
 		CreateAndInvite(ctx context.Context, user *domain.User, token string, invitationExp time.Duration) error
 		createUserInvitation(context.Context, *sql.Tx, string, time.Duration, int64) error
 		Activate(ctx context.Context, token string) error
-		getByToken(ctx context.Context, tx *sql.Tx, token string) (*domain.User, error)
+		Delete(ctx context.Context, userID int64) error
 	}
 
 	Comments interface {
