@@ -42,11 +42,11 @@ func (h *Handler) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 	var payload createPostPayload
 	err := response.ReadJSON(w, r, &payload)
 	if err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 	if err := response.Validate.Struct(payload); err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 	ctx := r.Context()
@@ -60,13 +60,13 @@ func (h *Handler) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 
 	err = h.Service.PostService.CreatePost(ctx, post)
 	if err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 
 	err = response.JsonResponse(w, http.StatusCreated, post)
 	if err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 }
@@ -89,13 +89,13 @@ func (h *Handler) GetPostHandler(w http.ResponseWriter, r *http.Request) {
 	post := getPostFromCtx(r)
 	comments, err := h.Service.CommentService.GetCommentByPostID(ctx, post.ID)
 	if err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 	post.Comments = comments
 
 	if err := response.JsonResponse(w, http.StatusOK, post); err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 }
@@ -117,7 +117,7 @@ func (h *Handler) DeletePostHandler(w http.ResponseWriter, r *http.Request) {
 	idParam := chi.URLParam(r, "postID")
 	postID, err := strconv.ParseInt(idParam, 10, 64)
 	if err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 	ctx := r.Context()
@@ -125,9 +125,9 @@ func (h *Handler) DeletePostHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrNotFound):
-			response.NotFoundResponse(w, r, err, *h.LogHelper)
+			response.NotFoundResponse(w, r, err, h.LogHelper)
 		default:
-			response.InternalServerError(w, r, err, *h.LogHelper)
+			response.InternalServerError(w, r, err, h.LogHelper)
 		}
 		return
 	}
@@ -162,11 +162,11 @@ func (h *Handler) UpdatePostHandler(w http.ResponseWriter, r *http.Request) {
 
 	err := response.ReadJSON(w, r, &payload)
 	if err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 	if err := response.Validate.Struct(payload); err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 
@@ -176,11 +176,11 @@ func (h *Handler) UpdatePostHandler(w http.ResponseWriter, r *http.Request) {
 	})
 
 	if err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 	if err := response.JsonResponse(w, http.StatusOK, post); err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 
@@ -191,7 +191,7 @@ func (h *Handler) PostContextMiddleware(next http.Handler) http.Handler {
 		idParam := chi.URLParam(r, "postID")
 		postID, err := strconv.ParseInt(idParam, 10, 64)
 		if err != nil {
-			response.InternalServerError(w, r, err, *h.LogHelper)
+			response.InternalServerError(w, r, err, h.LogHelper)
 			return
 		}
 		ctx := r.Context()
@@ -199,9 +199,9 @@ func (h *Handler) PostContextMiddleware(next http.Handler) http.Handler {
 		if err != nil {
 			switch {
 			case errors.Is(err, store.ErrNotFound):
-				response.NotFoundResponse(w, r, err, *h.LogHelper)
+				response.NotFoundResponse(w, r, err, h.LogHelper)
 			default:
-				response.InternalServerError(w, r, err, *h.LogHelper)
+				response.InternalServerError(w, r, err, h.LogHelper)
 			}
 			return
 		}

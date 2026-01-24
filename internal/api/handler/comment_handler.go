@@ -35,11 +35,11 @@ func (h *Handler) CreateCommentHandler(w http.ResponseWriter, r *http.Request) {
 	idParam := chi.URLParam(r, "postID")
 	postID, err := strconv.ParseInt(idParam, 10, 64)
 	if err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 	if err := response.Validate.Struct(payload); err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 	ctx := r.Context()
@@ -51,13 +51,13 @@ func (h *Handler) CreateCommentHandler(w http.ResponseWriter, r *http.Request) {
 	//add
 	err = h.Service.CommentService.CreateComment(ctx, comment)
 	if err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 
 	err = response.JsonResponse(w, http.StatusCreated, comment)
 	if err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 }

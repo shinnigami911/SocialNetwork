@@ -60,17 +60,17 @@ func (h *Handler) FollowUserHandler(w http.ResponseWriter, r *http.Request) {
 	//TO DO Revert back to authUser ID from ctx
 	var payload FollowerUser
 	if err := response.ReadJSON(w, r, &payload); err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 	ctx := r.Context()
 	if err := h.Service.FollowerService.FollowUser(ctx, followee.ID, payload.UserID); err != nil {
 		switch {
 		case errors.Is(err, store.ErrConflict):
-			response.ConflictResponse(w, r, err, *h.LogHelper)
+			response.ConflictResponse(w, r, err, h.LogHelper)
 			return
 		default:
-			response.InternalServerError(w, r, err, *h.LogHelper)
+			response.InternalServerError(w, r, err, h.LogHelper)
 			return
 		}
 	}
@@ -98,12 +98,12 @@ func (h *Handler) UnfollowUserHandler(w http.ResponseWriter, r *http.Request) {
 	//TO DO Revert back to authUser ID from ctx
 	var payload FollowerUser
 	if err := response.ReadJSON(w, r, &payload); err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 	ctx := r.Context()
 	if err := h.Service.FollowerService.UnfollowUser(ctx, unfollowedUser.ID, payload.UserID); err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 
@@ -133,14 +133,14 @@ func (h *Handler) ActivateUserHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrNotFound):
-			response.NotFoundResponse(w, r, err, *h.LogHelper)
+			response.NotFoundResponse(w, r, err, h.LogHelper)
 		default:
-			response.InternalServerError(w, r, err, *h.LogHelper)
+			response.InternalServerError(w, r, err, h.LogHelper)
 		}
 		return
 	}
 	if err := response.JsonResponse(w, http.StatusNoContent, nil); err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 	}
 	return
 }
@@ -150,7 +150,7 @@ func (h *Handler) UserContextMiddleware(next http.Handler) http.Handler {
 		idParam := chi.URLParam(r, "userID")
 		userID, err := strconv.ParseInt(idParam, 10, 64)
 		if err != nil {
-			response.InternalServerError(w, r, err, *h.LogHelper)
+			response.InternalServerError(w, r, err, h.LogHelper)
 			return
 		}
 		ctx := r.Context()
@@ -158,9 +158,9 @@ func (h *Handler) UserContextMiddleware(next http.Handler) http.Handler {
 		if err != nil {
 			switch {
 			case errors.Is(err, store.ErrNotFound):
-				response.NotFoundResponse(w, r, err, *h.LogHelper)
+				response.NotFoundResponse(w, r, err, h.LogHelper)
 			default:
-				response.InternalServerError(w, r, err, *h.LogHelper)
+				response.InternalServerError(w, r, err, h.LogHelper)
 			}
 			return
 		}
