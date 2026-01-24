@@ -29,9 +29,9 @@ func (s *UserStore) Create(ctx context.Context, tx *sql.Tx, user *domain.User) e
 	err := tx.QueryRowContext(
 		ctx,
 		query,
-		user.Username,
-		user.Email,
-		user.Password.Hash,
+		&user.Username,
+		&user.Email,
+		&user.Password.Hash,
 	).Scan(
 		&user.ID,
 		&user.CreatedAt,
@@ -174,6 +174,29 @@ func (s *UserStore) update(ctx context.Context, tx *sql.Tx, user *domain.User) e
 
 func (s *UserStore) deleteUserInvitations(ctx context.Context, tx *sql.Tx, userID int64) error {
 	query := `DELETE FROM user_invitations WHERE user_id = $1`
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+	_, err := tx.ExecContext(ctx, query, userID)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *UserStore) Delete(ctx context.Context, userID int64) error {
+	return withTx(s.db, ctx, func(tx *sql.Tx) error {
+		if err := s.delete(ctx, tx, userID); err != nil {
+			return err
+		}
+		if err := s.deleteUserInvitations(ctx, tx, userID); err != nil {
+			return err
+		}
+		return nil
+	})
+}
+
+func (s *UserStore) delete(ctx context.Context, tx *sql.Tx, userID int64) error {
+	query := `DELETE FROM users WHERE id = $1`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 	_, err := tx.ExecContext(ctx, query, userID)

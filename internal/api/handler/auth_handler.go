@@ -3,10 +3,12 @@ package handler
 import (
 	"SOCIAL/internal/api/response"
 	"SOCIAL/internal/domain"
+	"SOCIAL/internal/mailer"
 	"SOCIAL/internal/store"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"github.com/google/uuid"
 	"net/http"
 )
@@ -75,7 +77,27 @@ func (h *Handler) RegisterUserHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	//send email 8222de96-330e-4798-ab33-dc36d23319c6
+	activationURL := fmt.Sprintf("%s/confirm/%s", h.Config.FrontendURL, plainToken)
+	isProdEnv := h.Config.Env == "prod"
+	vars := struct {
+		Username      string
+		ActivationURL string
+	}{
+		Username:      user.Username,
+		ActivationURL: activationURL,
+	}
+	//send email
+	status, err := h.Mailer.Send(mailer.UserWelcomeTemplate, user.Username, user.Email, vars, !isProdEnv)
+	if err != nil {
+		h.LogHelper.Logger.Errorw("error sending welcome email", "error", err)
+		//rollback user creation if email fails (SAGA Pattern)
+		if err := h.Service.UserService.Delete(ctx, user.ID); err != nil {
+			h.LogHelper.Logger.Errorw("error deleting user", "error", err)
+		}
+		response.InternalServerError(w, r, err, *h.LogHelper)
+		return
+	}
+	h.LogHelper.Logger.Infow("Email Sent", "status code", status)
 	userWithToken := UserWithToken{
 		User:  user,
 		Token: plainToken,
