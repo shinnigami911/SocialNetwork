@@ -12,6 +12,7 @@ type Config struct {
 	ApiUrl      string
 	Mail        mailConfig
 	FrontendURL string
+	Auth        authConfig
 }
 
 type mailConfig struct {
@@ -29,6 +30,14 @@ type mailTrapConfig struct {
 	ApiKey string
 }
 
+type authConfig struct {
+	BasicAuthConfig basicAuthConfig
+}
+
+type basicAuthConfig struct {
+	Username string
+	Password string
+}
 type DbConfig struct {
 	Addr         string
 	MaxOpenConns int
@@ -57,6 +66,12 @@ func LoadConfig() (Config, error) {
 				ApiKey: env.GetString("MAILTRAP_API_KEY", "API_KEY"),
 			},
 			FromEmail: env.GetString("FROM_EMAIL", "socialnetwork@gamil.com"),
+		},
+		Auth: authConfig{
+			BasicAuthConfig: basicAuthConfig{
+				Username: env.GetString("AUTH_BASIC_USER", "admin"),
+				Password: env.GetString("AUTH_BASIC_PASS", "admin"),
+			},
 		},
 	}
 	return cfg, nil

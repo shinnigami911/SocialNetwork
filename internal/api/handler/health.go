@@ -21,7 +21,7 @@ func (h *Handler) HealthCheckHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	err := response.JsonResponse(w, http.StatusOK, data)
 	if err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 	}
 
 }

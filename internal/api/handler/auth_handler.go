@@ -9,8 +9,9 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"github.com/google/uuid"
 	"net/http"
+
+	"github.com/google/uuid"
 )
 
 type RegisterUserPayload struct {
@@ -40,12 +41,12 @@ func (h *Handler) RegisterUserHandler(w http.ResponseWriter, r *http.Request) {
 	var payload RegisterUserPayload
 	err := response.ReadJSON(w, r, &payload)
 	if err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 
 	if err = response.Validate.Struct(payload); err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 
@@ -55,7 +56,7 @@ func (h *Handler) RegisterUserHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	//hash the user password
 	if err := user.Password.Set(payload.Password); err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 	ctx := r.Context()
@@ -69,11 +70,11 @@ func (h *Handler) RegisterUserHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrDuplicateEmail):
-			response.BadRequestResponse(w, r, err, *h.LogHelper)
+			response.BadRequestResponse(w, r, err, h.LogHelper)
 		case errors.Is(err, store.ErrDuplicateUsername):
-			response.BadRequestResponse(w, r, err, *h.LogHelper)
+			response.BadRequestResponse(w, r, err, h.LogHelper)
 		default:
-			response.InternalServerError(w, r, err, *h.LogHelper)
+			response.InternalServerError(w, r, err, h.LogHelper)
 		}
 		return
 	}
@@ -94,7 +95,7 @@ func (h *Handler) RegisterUserHandler(w http.ResponseWriter, r *http.Request) {
 		if err := h.Service.UserService.Delete(ctx, user.ID); err != nil {
 			h.LogHelper.Logger.Errorw("error deleting user", "error", err)
 		}
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 	h.LogHelper.Logger.Infow("Email Sent", "status code", status)
@@ -103,7 +104,7 @@ func (h *Handler) RegisterUserHandler(w http.ResponseWriter, r *http.Request) {
 		Token: plainToken,
 	}
 	if err := response.JsonResponse(w, http.StatusCreated, userWithToken); err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 

@@ -3,6 +3,7 @@ package server
 import (
 	"SOCIAL/docs"
 	"SOCIAL/internal/api/handler"
+	Middleware "SOCIAL/internal/api/middleware"
 	"SOCIAL/internal/configs"
 	"SOCIAL/internal/db"
 	"SOCIAL/internal/logger"
@@ -79,7 +80,7 @@ func (srv *Server) Mount() http.Handler {
 	r.Use(middleware.Recoverer)
 
 	r.Route("/v1", func(r chi.Router) {
-		r.Get("/health", h.HealthCheckHandler)
+		r.With(Middleware.BasicAuthMiddleware(srv.Config.Auth.BasicAuthConfig.Username, srv.Config.Auth.BasicAuthConfig.Password, srv.LogHelper)).Get("/health", h.HealthCheckHandler)
 		r.Get("/swagger/*", httpSwagger.WrapHandler)
 		r.Route("/posts", func(r chi.Router) {
 			r.Post("/", h.CreatePostHandler)

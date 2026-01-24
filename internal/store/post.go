@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+
 	"github.com/lib/pq"
 )
 
@@ -146,7 +147,6 @@ func (s *PostStore) GetUserFeed(ctx context.Context, userID int64, fq pagination
 	defer cancel()
 	rows, err := s.db.QueryContext(ctx, query, userID, fq.Limit, fq.Offset, fq.Search, pq.Array(fq.Tags))
 
-	defer rows.Close()
 	if err != nil {
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
@@ -156,6 +156,7 @@ func (s *PostStore) GetUserFeed(ctx context.Context, userID int64, fq pagination
 
 		}
 	}
+	defer rows.Close()
 
 	var feed []domain.PostWithMetadata
 	for rows.Next() {
