@@ -4,6 +4,7 @@ import (
 	"SOCIAL/docs"
 	"SOCIAL/internal/api/handler"
 	Middleware "SOCIAL/internal/api/middleware"
+	"SOCIAL/internal/auth"
 	"SOCIAL/internal/configs"
 	"SOCIAL/internal/db"
 	"SOCIAL/internal/logger"
@@ -23,11 +24,12 @@ import (
 const version = "1.1.0"
 
 type Server struct {
-	Config    *configs.Config
-	Store     *store.Storage
-	LogHelper *logger.LogHelper
-	Service   *service.Service
-	mailer    mailer.Client
+	config        *configs.Config
+	store         *store.Storage
+	logHelper     *logger.LogHelper
+	service       *service.Service
+	mailer        mailer.Client
+	authenticator auth.Authenticator
 }
 
 func NewServer() (*Server, error) {
@@ -53,24 +55,30 @@ func NewServer() (*Server, error) {
 	if err != nil {
 		logHelper.Logger.Fatal(err)
 	}
-
+	jwtAuthenticator := auth.NewJWTAuthenticator(
+		cfg.Auth.TokenAuthConfig.Secret,
+		cfg.Auth.TokenAuthConfig.Iss,
+		cfg.Auth.TokenAuthConfig.Iss,
+	)
 	svc := service.NewService(storage)
 
 	srv := &Server{
-		Config:    cfg,
-		Store:     storage,
-		LogHelper: logHelper,
-		Service:   svc,
-		mailer:    mailerClient,
+		config:        cfg,
+		store:         storage,
+		logHelper:     logHelper,
+		service:       svc,
+		mailer:        mailerClient,
+		authenticator: jwtAuthenticator,
 	}
 	return srv, nil
 }
 func (srv *Server) Mount() http.Handler {
 	h := &handler.Handler{
-		LogHelper: srv.LogHelper,
-		Service:   srv.Service,
-		Config:    srv.Config,
-		Mailer:    srv.mailer,
+		LogHelper:     srv.logHelper,
+		Service:       srv.service,
+		Config:        srv.config,
+		Mailer:        srv.mailer,
+		Authenticator: srv.authenticator,
 	}
 	r := chi.NewRouter()
 
@@ -80,7 +88,8 @@ func (srv *Server) Mount() http.Handler {
 	r.Use(middleware.Recoverer)
 
 	r.Route("/v1", func(r chi.Router) {
-		r.With(Middleware.BasicAuthMiddleware(srv.Config.Auth.BasicAuthConfig.Username, srv.Config.Auth.BasicAuthConfig.Password, srv.LogHelper)).Get("/health", h.HealthCheckHandler)
+		r.With(Middleware.BasicAuthMiddleware(srv.config.Auth.BasicAuthConfig.Username, srv.config.Auth.BasicAuthConfig.Password, srv.logHelper)).
+			Get("/health", h.HealthCheckHandler)
 		r.Get("/swagger/*", httpSwagger.WrapHandler)
 		r.Route("/posts", func(r chi.Router) {
 			r.Post("/", h.CreatePostHandler)
@@ -110,6 +119,7 @@ func (srv *Server) Mount() http.Handler {
 		//Public routes
 		r.Route("/authentication", func(r chi.Router) {
 			r.Post("/user", h.RegisterUserHandler)
+			r.Post("/token", h.CreateTokenHandler)
 		})
 	})
 
@@ -119,23 +129,23 @@ func (srv *Server) Mount() http.Handler {
 func (srv *Server) Run(mux http.Handler) error {
 	// Docs
 	docs.SwaggerInfo.Version = version
-	docs.SwaggerInfo.Host = srv.Config.ApiUrl
+	docs.SwaggerInfo.Host = srv.config.ApiUrl
 	docs.SwaggerInfo.BasePath = "/v1"
 	server := &http.Server{
-		Addr:         srv.Config.Addr,
+		Addr:         srv.config.Addr,
 		Handler:      mux,
 		WriteTimeout: time.Second * 30,
 		ReadTimeout:  time.Second * 10,
 		IdleTimeout:  time.Minute,
 	}
-	srv.LogHelper.Logger.Infow("server has started", "addr", srv.Config.Addr, "env", srv.Config.Env)
+	srv.logHelper.Logger.Infow("server has started", "addr", srv.config.Addr, "env", srv.config.Env)
 	defer func(Logger *zap.SugaredLogger) {
 		err := Logger.Sync()
 		if err != nil {
 
 		}
-	}(srv.LogHelper.Logger)
-	defer srv.Store.CloseDb()
+	}(srv.logHelper.Logger)
+	defer srv.store.CloseDb()
 	err := server.ListenAndServe()
 	if err != nil {
 		return err

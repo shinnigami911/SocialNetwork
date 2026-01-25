@@ -32,11 +32,18 @@ type mailTrapConfig struct {
 
 type authConfig struct {
 	BasicAuthConfig basicAuthConfig
+	TokenAuthConfig tokenAuthConfig
 }
 
 type basicAuthConfig struct {
 	Username string
 	Password string
+}
+
+type tokenAuthConfig struct {
+	Secret string
+	Expiry time.Duration
+	Iss    string
 }
 type DbConfig struct {
 	Addr         string
@@ -71,6 +78,11 @@ func LoadConfig() (*Config, error) {
 			BasicAuthConfig: basicAuthConfig{
 				Username: env.GetString("AUTH_BASIC_USER", "admin"),
 				Password: env.GetString("AUTH_BASIC_PASS", "admin"),
+			},
+			TokenAuthConfig: tokenAuthConfig{
+				Secret: env.GetString("AUTH_TOKEN_SECRET", "admin"),
+				Expiry: time.Hour * 24 * 3,
+				Iss:    env.GetString("TOKEN_HOST", "socialnetwork"),
 			},
 		},
 	}

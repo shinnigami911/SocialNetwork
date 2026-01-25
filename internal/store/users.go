@@ -54,7 +54,7 @@ func (s *UserStore) Create(ctx context.Context, tx *sql.Tx, user *domain.User) e
 func (s *UserStore) GetByID(ctx context.Context, userId int64) (*domain.User, error) {
 	var user = &domain.User{}
 	query := `
-		SELECT id,email,username,password,created_at FROM users WHERE id = $1
+		SELECT id,email,username,password,created_at FROM users WHERE id = $1 AND is_active = true
 		`
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
@@ -204,4 +204,30 @@ func (s *UserStore) delete(ctx context.Context, tx *sql.Tx, userID int64) error 
 		return err
 	}
 	return nil
+}
+
+func (s *UserStore) GetByEmail(ctx context.Context, email string) (*domain.User, error) {
+	query := `SELECT id, email, username, created_at, password FROM users where email = $1 AND is_active = true`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	var user domain.User
+	err := s.db.QueryRowContext(ctx, query, email).Scan(
+		&user.ID,
+		&user.Email,
+		&user.Username,
+		&user.CreatedAt,
+		&user.Password.Hash,
+	)
+
+	if err != nil {
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			return nil, ErrNotFound
+		default:
+			return nil, err
+		}
+	}
+	return &user, nil
 }

@@ -31,6 +31,7 @@ type Storage struct {
 		createUserInvitation(context.Context, *sql.Tx, string, time.Duration, int64) error
 		Activate(ctx context.Context, token string) error
 		Delete(ctx context.Context, userID int64) error
+		GetByEmail(ctx context.Context, email string) (*domain.User, error)
 	}
 
 	Comments interface {
