@@ -9,7 +9,9 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/golang-jwt/jwt/v5"
 	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -108,4 +110,68 @@ func (h *Handler) RegisterUserHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+}
+
+type CreateUserTokenPayload struct {
+	Email    string `json:"email" validate:"required,email,max=255"`
+	Password string `json:"password" validate:"required,min=8,max=72"`
+}
+
+// createTokenHandler godoc
+//
+//	@Summary		Creates a token
+//	@Description	Creates a token for a user
+//	@Tags			authentication
+//	@Accept			json
+//	@Produce		json
+//	@Param			payload	body		CreateUserTokenPayload	true	"User credentials"
+//	@Success		200		{string}	string					"Token"
+//	@Failure		400		{object}	error
+//	@Failure		401		{object}	error
+//	@Failure		500		{object}	error
+//	@Router			/authentication/token [post]
+func (h *Handler) CreateTokenHandler(w http.ResponseWriter, r *http.Request) {
+	//parse payload credentials
+	var payload CreateUserTokenPayload
+	err := response.ReadJSON(w, r, &payload)
+	if err != nil {
+		response.BadRequestResponse(w, r, err, h.LogHelper)
+		return
+	}
+
+	if err = response.Validate.Struct(payload); err != nil {
+		response.BadRequestResponse(w, r, err, h.LogHelper)
+		return
+	}
+
+	//fetch the user if exists or not
+	ctx := r.Context()
+	user, err := h.Service.UserService.GetUserByEmail(ctx, payload.Email)
+	if err != nil {
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+			response.UnAuthorizedErrorResponse(w, r, err, h.LogHelper)
+		default:
+			response.InternalServerError(w, r, err, h.LogHelper)
+		}
+		return
+	}
+	//generate the token --> add claims
+	claims := jwt.MapClaims{
+		"sub": user.ID,
+		"exp": time.Now().Add(h.Config.Auth.TokenAuthConfig.Expiry).Unix(),
+		"iat": time.Now().Unix(),
+		"nbf": time.Now().Unix(),
+		"iss": h.Config.Auth.TokenAuthConfig.Iss,
+		"aud": h.Config.Auth.TokenAuthConfig.Iss,
+	}
+	token, err := h.Authenticator.GenerateToken(claims)
+	if err != nil {
+		response.InternalServerError(w, r, err, h.LogHelper)
+	}
+	//send it to the client
+	if err := response.JsonResponse(w, http.StatusCreated, token); err != nil {
+		response.InternalServerError(w, r, err, h.LogHelper)
+		return
+	}
 }

@@ -14,6 +14,7 @@ type UserService interface {
 	GetUserByID(ctx context.Context, userID int64) (*domain.User, error)
 	ActivateUser(ctx context.Context, token string) error
 	Delete(ctx context.Context, userID int64) error
+	GetUserByEmail(ctx context.Context, email string) (*domain.User, error)
 }
 
 type userService struct {
@@ -40,4 +41,8 @@ func (s *userService) ActivateUser(ctx context.Context, token string) error {
 
 func (s *userService) Delete(ctx context.Context, userID int64) error {
 	return s.store.Users.Delete(ctx, userID)
+}
+
+func (s *userService) GetUserByEmail(ctx context.Context, email string) (*domain.User, error) {
+	return s.store.Users.GetByEmail(ctx, email)
 }
