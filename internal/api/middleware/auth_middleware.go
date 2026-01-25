@@ -5,17 +5,39 @@ import (
 	"SOCIAL/internal/logger"
 	"encoding/base64"
 	"fmt"
-	"log"
 	"net/http"
 	"strings"
 )
 
+func AuthTokenMiddleware(logHelper *logger.LogHelper) func(handler http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			//read the auth header
+			authHeader := r.Header.Get("Authorization")
+			if authHeader == "" {
+				response.UnAuthorizedErrorResponse(w, r, fmt.Errorf("authorization header is missing"), logHelper)
+				return
+			}
+
+			//parse it -> get token
+			parts := strings.Split(authHeader, " ")
+			if len(parts) != 2 || parts[0] != "Bearer" {
+				response.UnAuthorizedErrorResponse(w, r, fmt.Errorf("authorization header is malformed"), logHelper)
+				return
+			}
+
+			token := parts[1]
+
+			jwtToken, err := jwt.
+				next.ServeHTTP(w, r)
+		})
+	}
+}
 func BasicAuthMiddleware(username string, password string, logHelper *logger.LogHelper) func(handler http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			//read the auth header
 			authHeader := r.Header.Get("Authorization")
-			log.Printf("Balwant %v\n", authHeader)
 			if authHeader == "" {
 				response.UnAuthorizedBasicErrorResponse(w, r, fmt.Errorf("authorization header is missing"), logHelper)
 				return
