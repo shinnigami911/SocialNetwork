@@ -14,7 +14,7 @@ import (
 
 type userKey string
 
-const userCtx userKey = "user"
+const UserCtx userKey = "user"
 
 // GetUser godoc
 //
@@ -38,10 +38,6 @@ func (h *Handler) GetUserHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-type FollowerUser struct {
-	UserID int64 `json:"user_id"`
-}
-
 // FollowUser godoc
 //
 //	@Summary		Follows a user
@@ -56,15 +52,14 @@ type FollowerUser struct {
 //	@Security		ApiKeyAuth
 //	@Router			/users/{userID}/follow [put]
 func (h *Handler) FollowUserHandler(w http.ResponseWriter, r *http.Request) {
-	followee := getUserFromCtx(r)
-	//TO DO Revert back to authUser ID from ctx
-	var payload FollowerUser
-	if err := response.ReadJSON(w, r, &payload); err != nil {
+	followerID := getUserFromCtx(r)
+
+	followeeID, err := strconv.ParseInt(chi.URLParam(r, "userID"), 10, 64)
+	if err != nil {
 		response.BadRequestResponse(w, r, err, h.LogHelper)
-		return
 	}
 	ctx := r.Context()
-	if err := h.Service.FollowerService.FollowUser(ctx, followee.ID, payload.UserID); err != nil {
+	if err := h.Service.FollowerService.FollowUser(ctx, followeeID, followerID.ID); err != nil {
 		switch {
 		case errors.Is(err, store.ErrConflict):
 			response.ConflictResponse(w, r, err, h.LogHelper)
@@ -74,7 +69,7 @@ func (h *Handler) FollowUserHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	err := response.JsonResponse(w, http.StatusNoContent, nil)
+	err = response.JsonResponse(w, http.StatusNoContent, nil)
 	if err != nil {
 		return
 	}
@@ -94,20 +89,20 @@ func (h *Handler) FollowUserHandler(w http.ResponseWriter, r *http.Request) {
 //	@Security		ApiKeyAuth
 //	@Router			/users/{userID}/unfollow [put]
 func (h *Handler) UnfollowUserHandler(w http.ResponseWriter, r *http.Request) {
-	unfollowedUser := getUserFromCtx(r)
-	//TO DO Revert back to authUser ID from ctx
-	var payload FollowerUser
-	if err := response.ReadJSON(w, r, &payload); err != nil {
+	follower := getUserFromCtx(r)
+
+	followeeID, err := strconv.ParseInt(chi.URLParam(r, "userID"), 10, 64)
+	if err != nil {
 		response.BadRequestResponse(w, r, err, h.LogHelper)
-		return
 	}
+
 	ctx := r.Context()
-	if err := h.Service.FollowerService.UnfollowUser(ctx, unfollowedUser.ID, payload.UserID); err != nil {
+	if err := h.Service.FollowerService.UnfollowUser(ctx, followeeID, follower.ID); err != nil {
 		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 
-	err := response.JsonResponse(w, http.StatusNoContent, nil)
+	err = response.JsonResponse(w, http.StatusNoContent, nil)
 	if err != nil {
 		return
 	}
@@ -164,12 +159,12 @@ func (h *Handler) UserContextMiddleware(next http.Handler) http.Handler {
 			}
 			return
 		}
-		ctx = context.WithValue(ctx, userCtx, user)
+		ctx = context.WithValue(ctx, UserCtx, user)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
 func getUserFromCtx(r *http.Request) *domain.User {
-	user, _ := r.Context().Value(userCtx).(*domain.User)
+	user, _ := r.Context().Value(UserCtx).(*domain.User)
 	return user
 }

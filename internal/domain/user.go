@@ -16,7 +16,6 @@ type Password struct {
 	Hash []byte
 }
 
-// TO DO move it to service layer
 func (p *Password) Set(passwordText string) error {
 	hash, err := bcrypt.GenerateFromPassword([]byte(passwordText), bcrypt.DefaultCost)
 	if err != nil {
@@ -26,4 +25,8 @@ func (p *Password) Set(passwordText string) error {
 	p.Text = &passwordText
 	p.Hash = hash
 	return nil
+}
+
+func (p *Password) Compare(passwordText string) error {
+	return bcrypt.CompareHashAndPassword(p.Hash, []byte(passwordText))
 }

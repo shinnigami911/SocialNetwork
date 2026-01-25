@@ -22,7 +22,7 @@ type createPostPayload struct {
 
 type postKey string
 
-const postCtx postKey = "post" //we do this to avoid bug : another middleware can have the same key if we directly use string which can collide
+const PostCtx postKey = "post" //we do this to avoid bug : another middleware can have the same key if we directly use string which can collide
 
 // CreatePost godoc
 //
@@ -51,11 +51,12 @@ func (h *Handler) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 
+	user := getUserFromCtx(r)
 	post := &domain.Post{
 		Title:   payload.Title,
 		Content: payload.Content,
 		Tags:    payload.Tags,
-		UserID:  1, //TO DO Revert back to authUser ID from ctx
+		UserID:  user.ID,
 	}
 
 	err = h.Service.PostService.CreatePost(ctx, post)
@@ -205,12 +206,12 @@ func (h *Handler) PostContextMiddleware(next http.Handler) http.Handler {
 			}
 			return
 		}
-		ctx = context.WithValue(ctx, postCtx, post)
+		ctx = context.WithValue(ctx, PostCtx, post)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
 func getPostFromCtx(r *http.Request) *domain.Post {
-	post, _ := r.Context().Value(postCtx).(*domain.Post)
+	post, _ := r.Context().Value(PostCtx).(*domain.Post)
 	return post
 }
