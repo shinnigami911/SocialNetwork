@@ -156,6 +156,11 @@ func (h *Handler) CreateTokenHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+
+	if err := user.Password.Compare(payload.Password); err != nil {
+		response.UnAuthorizedErrorResponse(w, r, err, h.LogHelper)
+		return
+	}
 	//generate the token --> add claims
 	claims := jwt.MapClaims{
 		"sub": user.ID,

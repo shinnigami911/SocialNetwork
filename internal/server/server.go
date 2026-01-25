@@ -80,6 +80,8 @@ func (srv *Server) Mount() http.Handler {
 		Mailer:        srv.mailer,
 		Authenticator: srv.authenticator,
 	}
+
+	m := Middleware.NewAuthMiddleware(srv.authenticator, srv.logHelper, srv.config, srv.service)
 	r := chi.NewRouter()
 
 	r.Use(middleware.RequestID)
@@ -88,10 +90,10 @@ func (srv *Server) Mount() http.Handler {
 	r.Use(middleware.Recoverer)
 
 	r.Route("/v1", func(r chi.Router) {
-		r.With(Middleware.BasicAuthMiddleware(srv.config.Auth.BasicAuthConfig.Username, srv.config.Auth.BasicAuthConfig.Password, srv.logHelper)).
-			Get("/health", h.HealthCheckHandler)
+		r.With(m.BasicAuthMiddleware()).Get("/health", h.HealthCheckHandler)
 		r.Get("/swagger/*", httpSwagger.WrapHandler)
 		r.Route("/posts", func(r chi.Router) {
+			r.Use(m.AuthTokenMiddleware)
 			r.Post("/", h.CreatePostHandler)
 			r.Route("/{postID}", func(r chi.Router) {
 				r.Use(h.PostContextMiddleware)
@@ -106,12 +108,13 @@ func (srv *Server) Mount() http.Handler {
 			r.Put("/activate/{token}", h.ActivateUserHandler)
 			//r.Post("/", app.createUserHandler)
 			r.Route("/{userID}", func(r chi.Router) {
-				r.Use(h.UserContextMiddleware)
+				r.Use(m.AuthTokenMiddleware)
 				r.Get("/", h.GetUserHandler)
 				r.Put("/follow", h.FollowUserHandler)
 				r.Put("/unfollow", h.UnfollowUserHandler)
 			})
 			r.Group(func(r chi.Router) {
+				r.Use(m.AuthTokenMiddleware)
 				r.Get("/feed", h.GetUserFeedHandler)
 			})
 		})
