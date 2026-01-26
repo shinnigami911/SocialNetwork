@@ -2,6 +2,7 @@ package handler
 
 import (
 	"SOCIAL/internal/api/response"
+	"SOCIAL/internal/domain"
 	"SOCIAL/internal/store"
 	"context"
 	"errors"
@@ -11,10 +12,6 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-type userKey string
-
-const userCtx userKey = "user"
-
 // GetUser godoc
 //
 //	@Summary		Fetches a user profile
@@ -23,7 +20,7 @@ const userCtx userKey = "user"
 //	@Accept			json
 //	@Produce		json
 //	@Param			id	path		int	true	"User ID"
-//	@Success		200	{object}	store.User
+//	@Success		200	{object}	domain.User
 //	@Failure		400	{object}	error
 //	@Failure		404	{object}	error
 //	@Failure		500	{object}	error
@@ -35,10 +32,6 @@ func (h *Handler) GetUserHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-}
-
-type FollowerUser struct {
-	UserID int64 `json:"user_id"`
 }
 
 // FollowUser godoc
@@ -55,25 +48,24 @@ type FollowerUser struct {
 //	@Security		ApiKeyAuth
 //	@Router			/users/{userID}/follow [put]
 func (h *Handler) FollowUserHandler(w http.ResponseWriter, r *http.Request) {
-	followee := getUserFromCtx(r)
-	//TO DO Revert back to authUser ID from ctx
-	var payload FollowerUser
-	if err := response.ReadJSON(w, r, &payload); err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
-		return
+	followerID := getUserFromCtx(r)
+
+	followeeID, err := strconv.ParseInt(chi.URLParam(r, "userID"), 10, 64)
+	if err != nil {
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 	}
 	ctx := r.Context()
-	if err := h.Store.Followers.Follow(ctx, followee.ID, payload.UserID); err != nil {
+	if err := h.Service.FollowerService.FollowUser(ctx, followeeID, followerID.ID); err != nil {
 		switch {
 		case errors.Is(err, store.ErrConflict):
-			response.ConflictResponse(w, r, err, *h.LogHelper)
+			response.ConflictResponse(w, r, err, h.LogHelper)
 			return
 		default:
-			response.InternalServerError(w, r, err, *h.LogHelper)
+			response.InternalServerError(w, r, err, h.LogHelper)
 			return
 		}
 	}
-	err := response.JsonResponse(w, http.StatusNoContent, nil)
+	err = response.JsonResponse(w, http.StatusNoContent, nil)
 	if err != nil {
 		return
 	}
@@ -93,24 +85,55 @@ func (h *Handler) FollowUserHandler(w http.ResponseWriter, r *http.Request) {
 //	@Security		ApiKeyAuth
 //	@Router			/users/{userID}/unfollow [put]
 func (h *Handler) UnfollowUserHandler(w http.ResponseWriter, r *http.Request) {
-	unfollowedUser := getUserFromCtx(r)
-	//TO DO Revert back to authUser ID from ctx
-	var payload FollowerUser
-	if err := response.ReadJSON(w, r, &payload); err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
-		return
+	follower := getUserFromCtx(r)
+
+	followeeID, err := strconv.ParseInt(chi.URLParam(r, "userID"), 10, 64)
+	if err != nil {
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 	}
+
 	ctx := r.Context()
-	if err := h.Store.Followers.Unfollow(ctx, unfollowedUser.ID, payload.UserID); err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+	if err := h.Service.FollowerService.UnfollowUser(ctx, followeeID, follower.ID); err != nil {
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 
-	err := response.JsonResponse(w, http.StatusNoContent, nil)
+	err = response.JsonResponse(w, http.StatusNoContent, nil)
 	if err != nil {
 		return
 	}
 
+}
+
+// ActivateUser godoc
+//
+//	@Summary		Activates/Register a user
+//	@Description	Activates/Register a user by invitation token
+//	@Tags			users
+//	@Produce		json
+//	@Param			token	path		string	true	"Invitation token"
+//	@Success		204		{string}	string	"User activated"
+//	@Failure		404		{object}	error
+//	@Failure		500		{object}	error
+//	@Security		ApiKeyAuth
+//	@Router			/users/activate/{token} [put]
+func (h *Handler) ActivateUserHandler(w http.ResponseWriter, r *http.Request) {
+	token := chi.URLParam(r, "token")
+	ctx := r.Context()
+	err := h.Service.UserService.ActivateUser(ctx, token)
+	if err != nil {
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+			response.NotFoundResponse(w, r, err, h.LogHelper)
+		default:
+			response.InternalServerError(w, r, err, h.LogHelper)
+		}
+		return
+	}
+	if err := response.JsonResponse(w, http.StatusNoContent, nil); err != nil {
+		response.InternalServerError(w, r, err, h.LogHelper)
+	}
+	return
 }
 
 func (h *Handler) UserContextMiddleware(next http.Handler) http.Handler {
@@ -118,26 +141,26 @@ func (h *Handler) UserContextMiddleware(next http.Handler) http.Handler {
 		idParam := chi.URLParam(r, "userID")
 		userID, err := strconv.ParseInt(idParam, 10, 64)
 		if err != nil {
-			response.InternalServerError(w, r, err, *h.LogHelper)
+			response.InternalServerError(w, r, err, h.LogHelper)
 			return
 		}
 		ctx := r.Context()
-		user, err := h.Store.Users.GetByID(ctx, userID)
+		user, err := h.Service.UserService.GetUserByID(ctx, userID)
 		if err != nil {
 			switch {
 			case errors.Is(err, store.ErrNotFound):
-				response.NotFoundResponse(w, r, err, *h.LogHelper)
+				response.NotFoundResponse(w, r, err, h.LogHelper)
 			default:
-				response.InternalServerError(w, r, err, *h.LogHelper)
+				response.InternalServerError(w, r, err, h.LogHelper)
 			}
 			return
 		}
-		ctx = context.WithValue(ctx, userCtx, user)
+		ctx = context.WithValue(ctx, domain.UserCtx, user)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
-func getUserFromCtx(r *http.Request) *store.User {
-	user, _ := r.Context().Value(userCtx).(*store.User)
+func getUserFromCtx(r *http.Request) *domain.User {
+	user, _ := r.Context().Value(domain.UserCtx).(*domain.User)
 	return user
 }

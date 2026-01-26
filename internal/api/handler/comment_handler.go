@@ -2,7 +2,7 @@ package handler
 
 import (
 	"SOCIAL/internal/api/response"
-	"SOCIAL/internal/store"
+	"SOCIAL/internal/domain"
 	"net/http"
 	"strconv"
 
@@ -23,7 +23,7 @@ type createCommentPayload struct {
 //	@Accept			json
 //	@Produce		json
 //	@Param			payload	body		createCommentPayload	true	"Comment payload"
-//	@Success		201		{object}	store.Comment
+//	@Success		201		{object}	domain.Comment
 //	@Failure		400		{object}	error
 //	@Failure		401		{object}	error
 //	@Failure		500		{object}	error
@@ -35,29 +35,29 @@ func (h *Handler) CreateCommentHandler(w http.ResponseWriter, r *http.Request) {
 	idParam := chi.URLParam(r, "postID")
 	postID, err := strconv.ParseInt(idParam, 10, 64)
 	if err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 	if err := response.Validate.Struct(payload); err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 	ctx := r.Context()
-	comment := &store.Comment{
+	comment := &domain.Comment{
 		Content: payload.Content,
 		UserID:  1, //change after auth
 		PostID:  postID,
 	}
 	//add
-	err = h.Store.Comments.Create(ctx, comment)
+	err = h.Service.CommentService.CreateComment(ctx, comment)
 	if err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 
 	err = response.JsonResponse(w, http.StatusCreated, comment)
 	if err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 }

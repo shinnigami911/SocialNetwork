@@ -20,7 +20,7 @@ import (
 //	@Param			sort	query		string	false	"Sort"
 //	@Param			tags	query		string	false	"Tags"
 //	@Param			search	query		string	false	"Search"
-//	@Success		200		{object}	[]store.PostWithMetadata
+//	@Success		200		{object}	[]domain.PostWithMetadata
 //	@Failure		400		{object}	error
 //	@Failure		500		{object}	error
 //	@Security		ApiKeyAuth
@@ -34,24 +34,25 @@ func (h *Handler) GetUserFeedHandler(w http.ResponseWriter, r *http.Request) {
 
 	fq, err := fq.Parse(r)
 	if err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 
 	if err := response.Validate.Struct(fq); err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 	ctx := r.Context()
-	//TO DO Revert back to authUser ID from ctx
-	feed, err := h.Store.Posts.GetUserFeed(ctx, int64(21), fq)
+	user := getUserFromCtx(r)
+
+	feed, err := h.Service.PostService.GetUserFeedWithPosts(ctx, user.ID, fq)
 	if err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 
 	if err := response.JsonResponse(w, http.StatusOK, feed); err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 }
