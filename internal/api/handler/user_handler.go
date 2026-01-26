@@ -12,10 +12,6 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-type userKey string
-
-const UserCtx userKey = "user"
-
 // GetUser godoc
 //
 //	@Summary		Fetches a user profile
@@ -159,12 +155,12 @@ func (h *Handler) UserContextMiddleware(next http.Handler) http.Handler {
 			}
 			return
 		}
-		ctx = context.WithValue(ctx, UserCtx, user)
+		ctx = context.WithValue(ctx, domain.UserCtx, user)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
 func getUserFromCtx(r *http.Request) *domain.User {
-	user, _ := r.Context().Value(UserCtx).(*domain.User)
+	user, _ := r.Context().Value(domain.UserCtx).(*domain.User)
 	return user
 }

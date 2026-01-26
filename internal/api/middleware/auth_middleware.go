@@ -1,8 +1,8 @@
 package middleware
 
 import (
-	"SOCIAL/internal/api/handler"
 	"SOCIAL/internal/api/response"
+	"SOCIAL/internal/domain"
 	"context"
 	"encoding/base64"
 	"fmt"
@@ -47,9 +47,10 @@ func (m *AuthMiddleware) AuthTokenMiddleware(next http.Handler) http.Handler {
 		user, err := m.Service.UserService.GetUserByID(ctx, userID)
 		if err != nil {
 			response.UnAuthorizedErrorResponse(w, r, err, m.LogHelper)
+			return
 		}
-		ctx = context.WithValue(ctx, handler.UserCtx, user)
-		next.ServeHTTP(w, r)
+		ctx = context.WithValue(ctx, domain.UserCtx, user)
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
