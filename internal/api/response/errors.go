@@ -36,3 +36,8 @@ func UnAuthorizedBasicErrorResponse(w http.ResponseWriter, r *http.Request, err 
 	w.Header().Set("WWW-Authenticate", `Basic realm="restricted", charset="UTF-8"`)
 	WriteJSONError(w, http.StatusUnauthorized, "unauthorized")
 }
+
+func ForbiddenResponse(w http.ResponseWriter, r *http.Request, logHelper *logger.LogHelper) {
+	logHelper.Logger.Warnw("forbidden", "method", r.Method, "path", r.URL.Path, "error")
+	WriteJSONError(w, http.StatusForbidden, "forbidden")
+}

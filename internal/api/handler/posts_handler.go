@@ -170,7 +170,7 @@ func (h *Handler) UpdatePostHandler(w http.ResponseWriter, r *http.Request) {
 	err = h.Service.PostService.UpdatePost(r.Context(), service.UpdatePostParams{
 		Title:   payload.Title,
 		Content: payload.Content,
-	})
+	}, post)
 
 	if err != nil {
 		response.InternalServerError(w, r, err, h.LogHelper)

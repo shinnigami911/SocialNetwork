@@ -44,6 +44,10 @@ type Storage struct {
 		Unfollow(ctx context.Context, followeeID int64, followerID int64) error
 	}
 
+	Roles interface {
+		GetByName(ctx context.Context, roleName string) (*domain.Role, error)
+	}
+
 	db *sql.DB
 }
 
@@ -57,6 +61,7 @@ func NewStorage(db *sql.DB) *Storage {
 		Users:     &UserStore{db: db},
 		Comments:  &CommentStore{db: db},
 		Followers: &FollowerStore{db: db},
+		Roles:     &RoleStore{db: db},
 		db:        db,
 	}
 }

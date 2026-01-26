@@ -99,8 +99,8 @@ func (srv *Server) Mount() http.Handler {
 				r.Use(h.PostContextMiddleware)
 				r.Get("/", h.GetPostHandler)
 				r.Post("/comments", h.CreateCommentHandler)
-				r.Delete("/", h.DeletePostHandler) //Currently anyone can delete posts this will change after user auth
-				r.Patch("/", h.UpdatePostHandler)
+				r.Delete("/", m.CheckPostOwnership("admin", h.DeletePostHandler)) //Currently anyone can delete posts this will change after user auth
+				r.Patch("/", m.CheckPostOwnership("moderator", h.UpdatePostHandler))
 			})
 		})
 
