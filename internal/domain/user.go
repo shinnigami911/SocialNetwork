@@ -2,6 +2,10 @@ package domain
 
 import "golang.org/x/crypto/bcrypt"
 
+type userKey string
+
+const UserCtx userKey = "user"
+
 type User struct {
 	ID        int64    `json:"id"`
 	Username  string   `json:"username"`

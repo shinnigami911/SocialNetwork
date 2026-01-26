@@ -20,10 +20,6 @@ type createPostPayload struct {
 	Tags    []string `json:"tags"`
 }
 
-type postKey string
-
-const PostCtx postKey = "post" //we do this to avoid bug : another middleware can have the same key if we directly use string which can collide
-
 // CreatePost godoc
 //
 //	@Summary		Creates a post
@@ -206,12 +202,12 @@ func (h *Handler) PostContextMiddleware(next http.Handler) http.Handler {
 			}
 			return
 		}
-		ctx = context.WithValue(ctx, PostCtx, post)
+		ctx = context.WithValue(ctx, domain.PostCtx, post)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
 func getPostFromCtx(r *http.Request) *domain.Post {
-	post, _ := r.Context().Value(PostCtx).(*domain.Post)
+	post, _ := r.Context().Value(domain.PostCtx).(*domain.Post)
 	return post
 }
