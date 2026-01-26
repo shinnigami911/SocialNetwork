@@ -2,6 +2,8 @@ package handler
 
 import (
 	"SOCIAL/internal/api/response"
+	"SOCIAL/internal/domain"
+	"SOCIAL/internal/service"
 	"SOCIAL/internal/store"
 	"context"
 	"errors"
@@ -18,10 +20,6 @@ type createPostPayload struct {
 	Tags    []string `json:"tags"`
 }
 
-type postKey string
-
-const postCtx postKey = "post" //we do this to avoid bug : another middleware can have the same key if we directly use string which can collide
-
 // CreatePost godoc
 //
 //	@Summary		Creates a post
@@ -30,7 +28,7 @@ const postCtx postKey = "post" //we do this to avoid bug : another middleware ca
 //	@Accept			json
 //	@Produce		json
 //	@Param			payload	body		createPostPayload	true	"Post payload"
-//	@Success		201		{object}	store.Post
+//	@Success		201		{object}	domain.Post
 //	@Failure		400		{object}	error
 //	@Failure		401		{object}	error
 //	@Failure		500		{object}	error
@@ -40,29 +38,32 @@ func (h *Handler) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 	var payload createPostPayload
 	err := response.ReadJSON(w, r, &payload)
 	if err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 	if err := response.Validate.Struct(payload); err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 	ctx := r.Context()
-	post := &store.Post{
+
+	user := getUserFromCtx(r)
+	post := &domain.Post{
 		Title:   payload.Title,
 		Content: payload.Content,
 		Tags:    payload.Tags,
-		UserID:  1, //TO DO Revert back to authUser ID from ctx
+		UserID:  user.ID,
 	}
-	err = h.Store.Posts.Create(ctx, post)
+
+	err = h.Service.PostService.CreatePost(ctx, post)
 	if err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 
 	err = response.JsonResponse(w, http.StatusCreated, post)
 	if err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 }
@@ -75,7 +76,7 @@ func (h *Handler) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 //	@Accept			json
 //	@Produce		json
 //	@Param			id	path		int	true	"Post ID"
-//	@Success		200	{object}	store.Post
+//	@Success		200	{object}	domain.Post
 //	@Failure		404	{object}	error
 //	@Failure		500	{object}	error
 //	@Security		ApiKeyAuth
@@ -83,15 +84,15 @@ func (h *Handler) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) GetPostHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	post := getPostFromCtx(r)
-	comments, err := h.Store.Comments.GetByPostID(ctx, post.ID)
+	comments, err := h.Service.CommentService.GetCommentByPostID(ctx, post.ID)
 	if err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 	post.Comments = comments
 
 	if err := response.JsonResponse(w, http.StatusOK, post); err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 }
@@ -113,17 +114,17 @@ func (h *Handler) DeletePostHandler(w http.ResponseWriter, r *http.Request) {
 	idParam := chi.URLParam(r, "postID")
 	postID, err := strconv.ParseInt(idParam, 10, 64)
 	if err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 	ctx := r.Context()
-	err = h.Store.Posts.Delete(ctx, postID)
+	err = h.Service.PostService.DeletePost(ctx, postID)
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrNotFound):
-			response.NotFoundResponse(w, r, err, *h.LogHelper)
+			response.NotFoundResponse(w, r, err, h.LogHelper)
 		default:
-			response.InternalServerError(w, r, err, *h.LogHelper)
+			response.InternalServerError(w, r, err, h.LogHelper)
 		}
 		return
 	}
@@ -145,7 +146,7 @@ type UpdatePostPayload struct {
 //	@Produce		json
 //	@Param			id		path		int					true	"Post ID"
 //	@Param			payload	body		UpdatePostPayload	true	"Post payload"
-//	@Success		200		{object}	store.Post
+//	@Success		200		{object}	domain.Post
 //	@Failure		400		{object}	error
 //	@Failure		401		{object}	error
 //	@Failure		404		{object}	error
@@ -158,28 +159,25 @@ func (h *Handler) UpdatePostHandler(w http.ResponseWriter, r *http.Request) {
 
 	err := response.ReadJSON(w, r, &payload)
 	if err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
 	if err := response.Validate.Struct(payload); err != nil {
-		response.BadRequestResponse(w, r, err, *h.LogHelper)
+		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
-	if payload.Content != nil {
-		post.Content = *payload.Content
-	}
 
-	if payload.Title != nil {
-		post.Title = *payload.Title
-	}
+	err = h.Service.PostService.UpdatePost(r.Context(), service.UpdatePostParams{
+		Title:   payload.Title,
+		Content: payload.Content,
+	}, post)
 
-	err = h.Store.Posts.Update(r.Context(), post)
 	if err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 	if err := response.JsonResponse(w, http.StatusOK, post); err != nil {
-		response.InternalServerError(w, r, err, *h.LogHelper)
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 
@@ -190,26 +188,26 @@ func (h *Handler) PostContextMiddleware(next http.Handler) http.Handler {
 		idParam := chi.URLParam(r, "postID")
 		postID, err := strconv.ParseInt(idParam, 10, 64)
 		if err != nil {
-			response.InternalServerError(w, r, err, *h.LogHelper)
+			response.InternalServerError(w, r, err, h.LogHelper)
 			return
 		}
 		ctx := r.Context()
-		post, err := h.Store.Posts.GetByID(ctx, postID)
+		post, err := h.Service.PostService.GetPostByID(ctx, postID)
 		if err != nil {
 			switch {
 			case errors.Is(err, store.ErrNotFound):
-				response.NotFoundResponse(w, r, err, *h.LogHelper)
+				response.NotFoundResponse(w, r, err, h.LogHelper)
 			default:
-				response.InternalServerError(w, r, err, *h.LogHelper)
+				response.InternalServerError(w, r, err, h.LogHelper)
 			}
 			return
 		}
-		ctx = context.WithValue(ctx, postCtx, post)
+		ctx = context.WithValue(ctx, domain.PostCtx, post)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
-func getPostFromCtx(r *http.Request) *store.Post {
-	post, _ := r.Context().Value(postCtx).(*store.Post)
+func getPostFromCtx(r *http.Request) *domain.Post {
+	post, _ := r.Context().Value(domain.PostCtx).(*domain.Post)
 	return post
 }
