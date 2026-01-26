@@ -55,6 +55,9 @@ func (h *Handler) RegisterUserHandler(w http.ResponseWriter, r *http.Request) {
 	user := &domain.User{
 		Username: payload.Username,
 		Email:    payload.Email,
+		Role: domain.Role{
+			Name: "user",
+		},
 	}
 	//hash the user password
 	if err := user.Password.Set(payload.Password); err != nil {

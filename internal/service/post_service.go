@@ -16,7 +16,7 @@ type PostService interface {
 	CreatePost(ctx context.Context, post *domain.Post) error
 	GetPostByID(ctx context.Context, postID int64) (*domain.Post, error)
 	DeletePost(ctx context.Context, postID int64) error
-	UpdatePost(ctx context.Context, params UpdatePostParams) error
+	UpdatePost(ctx context.Context, params UpdatePostParams, post *domain.Post) error
 	GetUserFeedWithPosts(context.Context, int64, pagination.PaginatedFeedQuery) ([]domain.PostWithMetadata, error)
 }
 
@@ -40,8 +40,7 @@ func (s *postService) DeletePost(ctx context.Context, postID int64) error {
 	return s.store.Posts.Delete(ctx, postID)
 }
 
-func (s *postService) UpdatePost(ctx context.Context, params UpdatePostParams) error {
-	var post domain.Post
+func (s *postService) UpdatePost(ctx context.Context, params UpdatePostParams, post *domain.Post) error {
 	if params.Content != nil {
 		post.Content = *params.Content
 	}
@@ -49,7 +48,7 @@ func (s *postService) UpdatePost(ctx context.Context, params UpdatePostParams) e
 	if params.Title != nil {
 		post.Title = *params.Title
 	}
-	return s.store.Posts.Create(ctx, &post)
+	return s.store.Posts.Update(ctx, post)
 }
 
 func (s *postService) GetUserFeedWithPosts(ctx context.Context, userID int64, fq pagination.PaginatedFeedQuery) ([]domain.PostWithMetadata, error) {

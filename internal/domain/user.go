@@ -13,6 +13,8 @@ type User struct {
 	Password  Password `json:"-"` // do not return in json response
 	CreatedAt string   `json:"created_at"`
 	IsActive  bool     `json:"is_active"`
+	RoleId    int64    `json:"roleId"`
+	Role      Role     `json:"role"`
 }
 
 type Password struct {

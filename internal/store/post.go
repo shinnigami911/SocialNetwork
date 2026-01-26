@@ -6,7 +6,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-
 	"github.com/lib/pq"
 )
 
@@ -97,7 +96,7 @@ func (s *PostStore) Update(ctx context.Context, post *domain.Post) error {
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
-
+	
 	err := s.db.QueryRowContext(ctx, query, post.Title, post.Content, post.ID, post.Version).Scan(&post.Version)
 	if err != nil {
 		switch {

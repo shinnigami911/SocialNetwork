@@ -19,19 +19,24 @@ type UserStore struct {
 
 func (s *UserStore) Create(ctx context.Context, tx *sql.Tx, user *domain.User) error {
 	query := `
-		INSERT INTO users (username,email,password)
-		VALUES ($1, $2, $3) RETURNING id, created_at
+		INSERT INTO users (username, email, password, role_id)
+		VALUES ($1, $2, $3, (SELECT id FROM roles where name = $4)) RETURNING id, created_at
 		`
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
+	role := user.Role.Name
+	if role == "" {
+		role = "user"
+	}
 	err := tx.QueryRowContext(
 		ctx,
 		query,
-		&user.Username,
-		&user.Email,
-		&user.Password.Hash,
+		user.Username,
+		user.Email,
+		user.Password.Hash,
+		role,
 	).Scan(
 		&user.ID,
 		&user.CreatedAt,
@@ -54,7 +59,8 @@ func (s *UserStore) Create(ctx context.Context, tx *sql.Tx, user *domain.User) e
 func (s *UserStore) GetByID(ctx context.Context, userId int64) (*domain.User, error) {
 	var user = &domain.User{}
 	query := `
-		SELECT id,email,username,password,created_at FROM users WHERE id = $1 AND is_active = true
+		SELECT users.id,email,username,password,created_at, role_id, roles.* FROM users
+		JOIN roles ON (users.role_id = roles.id) WHERE users.id = $1 AND is_active = true
 		`
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
@@ -70,6 +76,11 @@ func (s *UserStore) GetByID(ctx context.Context, userId int64) (*domain.User, er
 		&user.Username,
 		&user.Password.Hash,
 		&user.CreatedAt,
+		&user.RoleId,
+		&user.Role.ID,
+		&user.Role.Name,
+		&user.Role.Level,
+		&user.Role.Description,
 	)
 
 	if err != nil {
