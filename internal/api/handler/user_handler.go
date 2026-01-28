@@ -27,9 +27,27 @@ import (
 //	@Security		ApiKeyAuth
 //	@Router			/users/{id} [get]
 func (h *Handler) GetUserHandler(w http.ResponseWriter, r *http.Request) {
-	user := getUserFromCtx(r)
-	err := response.JsonResponse(w, http.StatusOK, *user)
+	idParam := chi.URLParam(r, "userID")
+	userID, err := strconv.ParseInt(idParam, 10, 64)
+	if err != nil || userID < 1 {
+		response.BadRequestResponse(w, r, err, h.LogHelper)
+	}
+	ctx := r.Context()
+	isRedisEnabled := h.Config.Rediscfg.Enabled
+	user, err := h.Service.UserService.GetUserByID(ctx, userID, isRedisEnabled)
 	if err != nil {
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+			response.NotFoundResponse(w, r, err, h.LogHelper)
+		default:
+			response.InternalServerError(w, r, err, h.LogHelper)
+		}
+		return
+	}
+
+	err = response.JsonResponse(w, http.StatusOK, *user)
+	if err != nil {
+		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
 }
@@ -145,7 +163,8 @@ func (h *Handler) UserContextMiddleware(next http.Handler) http.Handler {
 			return
 		}
 		ctx := r.Context()
-		user, err := h.Service.UserService.GetUserByID(ctx, userID)
+		isRedisEnabled := h.Config.Rediscfg.Enabled
+		user, err := h.Service.UserService.GetUserByID(ctx, userID, isRedisEnabled)
 		if err != nil {
 			switch {
 			case errors.Is(err, store.ErrNotFound):
