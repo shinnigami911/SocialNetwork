@@ -11,6 +11,8 @@ import (
 	"SOCIAL/internal/mailer"
 	"SOCIAL/internal/service"
 	"SOCIAL/internal/store"
+	"SOCIAL/internal/store/cache"
+	"github.com/redis/go-redis/v9"
 	"net/http"
 	"time"
 
@@ -26,6 +28,7 @@ const version = "1.1.0"
 type Server struct {
 	config        *configs.Config
 	store         *store.Storage
+	cache         *cache.Storage
 	logHelper     *logger.LogHelper
 	service       *service.Service
 	mailer        mailer.Client
@@ -50,6 +53,13 @@ func NewServer() (*Server, error) {
 	logHelper.Logger.Info("Database Connection Pool established")
 
 	storage := store.NewStorage(dab)
+	//cache
+	var rdb *redis.Client
+	if cfg.Rediscfg.Enabled {
+		rdb = cache.NewRedisClient(cfg.Rediscfg.Addr, cfg.Rediscfg.Password, cfg.Rediscfg.Db)
+		logHelper.Logger.Info("redis cache Connection established")
+	}
+	cacheStorage := cache.NewRedisStorage(rdb)
 	//mailerClient := mailer.NewSendgrid(cfg.Mail.SendGrid.ApiKey, cfg.Mail.FromEmail)
 	mailerClient, err := mailer.NewMailTrapClient(cfg.Mail.MailTrap.ApiKey, cfg.Mail.FromEmail)
 	if err != nil {
@@ -60,11 +70,12 @@ func NewServer() (*Server, error) {
 		cfg.Auth.TokenAuthConfig.Iss,
 		cfg.Auth.TokenAuthConfig.Iss,
 	)
-	svc := service.NewService(storage)
+	svc := service.NewService(storage, cacheStorage)
 
 	srv := &Server{
 		config:        cfg,
 		store:         storage,
+		cache:         cacheStorage,
 		logHelper:     logHelper,
 		service:       svc,
 		mailer:        mailerClient,

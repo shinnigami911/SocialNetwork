@@ -13,6 +13,7 @@ type Config struct {
 	Mail        mailConfig
 	FrontendURL string
 	Auth        authConfig
+	Rediscfg    redisConfig
 }
 
 type mailConfig struct {
@@ -52,6 +53,13 @@ type DbConfig struct {
 	MaxIdleTime  string
 }
 
+type redisConfig struct {
+	Addr     string
+	Password string
+	Db       int
+	Enabled  bool
+}
+
 func LoadConfig() (*Config, error) {
 	cfg := Config{
 		Addr:        env.GetString("ADDR", ":3000"),
@@ -84,6 +92,12 @@ func LoadConfig() (*Config, error) {
 				Expiry: time.Hour * 24 * 3,
 				Iss:    env.GetString("TOKEN_HOST", "socialnetwork"),
 			},
+		},
+		Rediscfg: redisConfig{
+			Addr:     env.GetString("REDIS_ADDR", "localhost:6379"),
+			Password: env.GetString("REDIS_PASSWORD", ""),
+			Db:       env.GetInt("REDIS_DB", 0),
+			Enabled:  env.GetBool("REDIS_ENABLED", true),
 		},
 	}
 	return &cfg, nil
