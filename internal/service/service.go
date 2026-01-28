@@ -2,6 +2,7 @@ package service
 
 import (
 	"SOCIAL/internal/store"
+	"SOCIAL/internal/store/cache"
 )
 
 // Service collects all sub-services
@@ -15,10 +16,10 @@ type Service struct {
 }
 
 // NewService creates the service layer, injecting dependencies (Store)
-func NewService(store *store.Storage) *Service {
+func NewService(store *store.Storage, cacheStore *cache.Storage) *Service {
 	return &Service{
 		PostService:     NewPostService(store),
-		UserService:     NewUserService(store),
+		UserService:     NewUserService(store, cacheStore),
 		CommentService:  NewCommentService(store),
 		FollowerService: NewFollowerService(store),
 		AuthService:     NewAuthService(store),

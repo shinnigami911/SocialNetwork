@@ -44,7 +44,8 @@ func (m *AuthMiddleware) AuthTokenMiddleware(next http.Handler) http.Handler {
 			return
 		}
 		ctx := r.Context()
-		user, err := m.Service.UserService.GetUserByID(ctx, userID)
+		isRedisEnabled := m.Config.Rediscfg.Enabled
+		user, err := m.Service.UserService.GetUserByID(ctx, userID, isRedisEnabled)
 		if err != nil {
 			response.UnAuthorizedErrorResponse(w, r, err, m.LogHelper)
 			return
