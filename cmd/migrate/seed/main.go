@@ -5,7 +5,9 @@ import (
 	"SOCIAL/internal/db"
 	"SOCIAL/internal/service"
 	"SOCIAL/internal/store"
+	"SOCIAL/internal/store/cache"
 	"database/sql"
+	"github.com/redis/go-redis/v9"
 	"log"
 )
 
@@ -30,7 +32,12 @@ func main() {
 
 	log.Println("DB connection is being established")
 	storage := store.NewStorage(dab)
-	err = db.Seed(service.NewService(storage), dab)
+	var rdb *redis.Client
+	if cfg.Rediscfg.Enabled {
+		rdb = cache.NewRedisClient(cfg.Rediscfg.Addr, cfg.Rediscfg.Password, cfg.Rediscfg.Db)
+	}
+	cacheStorage := cache.NewRedisStorage(rdb)
+	err = db.Seed(service.NewService(storage, cacheStorage), dab)
 	if err != nil {
 		log.Printf("Error while running seed with error %v", err)
 		return

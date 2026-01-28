@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"github.com/sendgrid/sendgrid-go"
 	"github.com/sendgrid/sendgrid-go/helpers/mail"
-	"log"
 	"text/template"
 	"time"
 )
@@ -56,7 +55,6 @@ func (m *SendGridMailer) Send(templateFile string, username string, email string
 	for i := 0; i < maxRetries; i++ {
 		response, err := m.client.Send(message)
 		if err != nil {
-			log.Printf("Failed to send email to %v, attempt %d of %d", email, i+1, maxRetries)
 			//exponential backoff
 			time.Sleep(time.Second * time.Duration(i+1))
 			continue
