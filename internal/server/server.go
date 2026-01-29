@@ -12,8 +12,13 @@ import (
 	"SOCIAL/internal/service"
 	"SOCIAL/internal/store"
 	"SOCIAL/internal/store/cache"
+	"context"
+	"errors"
 	"github.com/redis/go-redis/v9"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"go.uber.org/zap"
@@ -101,7 +106,7 @@ func (srv *Server) Mount() http.Handler {
 	r.Use(middleware.Recoverer)
 
 	r.Route("/v1", func(r chi.Router) {
-		r.With(m.BasicAuthMiddleware()).Get("/health", h.HealthCheckHandler)
+		r.Get("/health", h.HealthCheckHandler)
 		r.Get("/swagger/*", httpSwagger.WrapHandler)
 		r.Route("/posts", func(r chi.Router) {
 			r.Use(m.AuthTokenMiddleware)
@@ -152,6 +157,19 @@ func (srv *Server) Run(mux http.Handler) error {
 		ReadTimeout:  time.Second * 10,
 		IdleTimeout:  time.Minute,
 	}
+	shutdown := make(chan error)
+
+	go func() {
+		quit := make(chan os.Signal, 1)
+
+		signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+		s := <-quit
+
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		srv.LogHelper.Logger.Infow("signal caught", "signal", s.String())
+		shutdown <- server.Shutdown(ctx)
+	}()
 	srv.LogHelper.Logger.Infow("server has started", "addr", srv.Config.Addr, "env", srv.Config.Env)
 	defer func(Logger *zap.SugaredLogger) {
 		err := Logger.Sync()
@@ -161,8 +179,13 @@ func (srv *Server) Run(mux http.Handler) error {
 	}(srv.LogHelper.Logger)
 	defer srv.Store.CloseDb()
 	err := server.ListenAndServe()
+	if !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	err = <-shutdown
 	if err != nil {
 		return err
 	}
+	srv.LogHelper.Logger.Infow("server has stopped", "addr", srv.Config.Addr, "env", srv.Config.Env)
 	return nil
 }
