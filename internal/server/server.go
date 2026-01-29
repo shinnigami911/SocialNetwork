@@ -26,13 +26,13 @@ import (
 const version = "1.1.0"
 
 type Server struct {
-	config        *configs.Config
-	store         *store.Storage
-	cache         *cache.Storage
-	logHelper     *logger.LogHelper
-	service       *service.Service
+	Config        *configs.Config
+	Store         *store.Storage
+	Cache         *cache.Storage
+	LogHelper     *logger.LogHelper
+	Service       *service.Service
 	mailer        mailer.Client
-	authenticator auth.Authenticator
+	Authenticator auth.Authenticator
 }
 
 func NewServer() (*Server, error) {
@@ -73,26 +73,26 @@ func NewServer() (*Server, error) {
 	svc := service.NewService(storage, cacheStorage)
 
 	srv := &Server{
-		config:        cfg,
-		store:         storage,
-		cache:         cacheStorage,
-		logHelper:     logHelper,
-		service:       svc,
+		Config:        cfg,
+		Store:         storage,
+		Cache:         cacheStorage,
+		LogHelper:     logHelper,
+		Service:       svc,
 		mailer:        mailerClient,
-		authenticator: jwtAuthenticator,
+		Authenticator: jwtAuthenticator,
 	}
 	return srv, nil
 }
 func (srv *Server) Mount() http.Handler {
 	h := &handler.Handler{
-		LogHelper:     srv.logHelper,
-		Service:       srv.service,
-		Config:        srv.config,
+		LogHelper:     srv.LogHelper,
+		Service:       srv.Service,
+		Config:        srv.Config,
 		Mailer:        srv.mailer,
-		Authenticator: srv.authenticator,
+		Authenticator: srv.Authenticator,
 	}
 
-	m := Middleware.NewAuthMiddleware(srv.authenticator, srv.logHelper, srv.config, srv.service)
+	m := Middleware.NewAuthMiddleware(srv.Authenticator, srv.LogHelper, srv.Config, srv.Service)
 	r := chi.NewRouter()
 
 	r.Use(middleware.RequestID)
@@ -143,23 +143,23 @@ func (srv *Server) Mount() http.Handler {
 func (srv *Server) Run(mux http.Handler) error {
 	// Docs
 	docs.SwaggerInfo.Version = version
-	docs.SwaggerInfo.Host = srv.config.ApiUrl
+	docs.SwaggerInfo.Host = srv.Config.ApiUrl
 	docs.SwaggerInfo.BasePath = "/v1"
 	server := &http.Server{
-		Addr:         srv.config.Addr,
+		Addr:         srv.Config.Addr,
 		Handler:      mux,
 		WriteTimeout: time.Second * 30,
 		ReadTimeout:  time.Second * 10,
 		IdleTimeout:  time.Minute,
 	}
-	srv.logHelper.Logger.Infow("server has started", "addr", srv.config.Addr, "env", srv.config.Env)
+	srv.LogHelper.Logger.Infow("server has started", "addr", srv.Config.Addr, "env", srv.Config.Env)
 	defer func(Logger *zap.SugaredLogger) {
 		err := Logger.Sync()
 		if err != nil {
 
 		}
-	}(srv.logHelper.Logger)
-	defer srv.store.CloseDb()
+	}(srv.LogHelper.Logger)
+	defer srv.Store.CloseDb()
 	err := server.ListenAndServe()
 	if err != nil {
 		return err

@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"github.com/redis/go-redis/v9"
-	"log"
 	"time"
 )
 
@@ -19,13 +18,10 @@ type UserStore struct {
 
 func (s *UserStore) Get(ctx context.Context, userID int64) (*domain.User, error) {
 	cacheKey := fmt.Sprintf("user-%v", userID)
-	log.Printf("reddis key %v", cacheKey)
 	data, err := s.rdb.Get(ctx, cacheKey).Result()
 	if err != nil {
-		log.Printf("error reddis")
 		switch {
 		case errors.Is(err, redis.Nil):
-			log.Printf("error reddis nil")
 			return nil, nil
 		default:
 			return nil, err
@@ -33,7 +29,6 @@ func (s *UserStore) Get(ctx context.Context, userID int64) (*domain.User, error)
 	}
 	var user domain.User
 	if data != "" {
-		log.Printf("%v", data)
 		err := json.Unmarshal([]byte(data), &user)
 		if err != nil {
 			return nil, err
