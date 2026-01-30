@@ -16,9 +16,11 @@ import (
 	"SOCIAL/internal/store/cache"
 	"context"
 	"errors"
+	"expvar"
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime"
 	"syscall"
 	"time"
 
@@ -88,6 +90,15 @@ func NewServer() (*Server, error) {
 	)
 	svc := service.NewService(storage, cacheStorage)
 
+	//server stats
+	expvar.NewString("version").Set(version)
+	expvar.Publish("database", expvar.Func(func() any {
+		return dab.Stats()
+	}))
+	expvar.Publish("goroutines", expvar.Func(func() any {
+		return runtime.NumGoroutine()
+	}))
+
 	srv := &Server{
 		Config:        cfg,
 		Store:         storage,
@@ -117,7 +128,7 @@ func (srv *Server) Mount() http.Handler {
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   []string{"https://*", "http://*", env.GetString("CORS_ALLOWED_ORIGIN", "http://localhost:5173")},
+		AllowedOrigins:   []string{env.GetString("CORS_ALLOWED_ORIGIN", "http://localhost:5173")},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
 		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
 		ExposedHeaders:   []string{"Link"},
@@ -129,7 +140,10 @@ func (srv *Server) Mount() http.Handler {
 	}
 
 	r.Route("/v1", func(r chi.Router) {
+		//Server Ops
 		r.Get("/health", h.HealthCheckHandler)
+		r.With(m.BasicAuthMiddleware()).Get("/debug/vars", expvar.Handler().ServeHTTP)
+
 		r.Get("/swagger/*", httpSwagger.WrapHandler)
 		r.Route("/posts", func(r chi.Router) {
 			r.Use(m.AuthTokenMiddleware)
