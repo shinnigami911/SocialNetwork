@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+
 	"github.com/lib/pq"
 )
 
@@ -156,7 +157,7 @@ func (s *PostStore) GetUserFeed(ctx context.Context, userID int64, fq pagination
 		}
 	}
 	defer rows.Close()
-	
+
 	var feed []domain.PostWithMetadata
 	for rows.Next() {
 		var post domain.PostWithMetadata
@@ -179,4 +180,42 @@ func (s *PostStore) GetUserFeed(ctx context.Context, userID int64, fq pagination
 
 	}
 	return feed, nil
+}
+func (s *PostStore) GetByUserID(ctx context.Context, userID int64) ([]domain.Post, error) {
+	query := `
+		SELECT id, user_id, content, title, tags, created_at, updated_at, version
+		FROM posts
+		WHERE user_id = $1
+		ORDER BY created_at DESC
+	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	rows, err := s.db.QueryContext(ctx, query, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []domain.Post
+	for rows.Next() {
+		var post domain.Post
+		err := rows.Scan(
+			&post.ID,
+			&post.UserID,
+			&post.Content,
+			&post.Title,
+			pq.Array(&post.Tags),
+			&post.CreatedAt,
+			&post.UpdatedAt,
+			&post.Version,
+		)
+		if err != nil {
+			return nil, err
+		}
+		posts = append(posts, post)
+	}
+
+	return posts, nil
 }

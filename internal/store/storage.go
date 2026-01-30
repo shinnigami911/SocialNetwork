@@ -22,6 +22,7 @@ type Storage struct {
 		Delete(ctx context.Context, postID int64) error
 		Update(ctx context.Context, post *domain.Post) error
 		GetUserFeed(context.Context, int64, pagination.PaginatedFeedQuery) ([]domain.PostWithMetadata, error)
+		GetByUserID(ctx context.Context, userID int64) ([]domain.Post, error)
 	}
 
 	Users interface {
@@ -32,6 +33,7 @@ type Storage struct {
 		Activate(ctx context.Context, token string) error
 		Delete(ctx context.Context, userID int64) error
 		GetByEmail(ctx context.Context, email string) (*domain.User, error)
+		Update(ctx context.Context, user *domain.User) error
 	}
 
 	Comments interface {

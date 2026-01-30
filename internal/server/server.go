@@ -7,6 +7,7 @@ import (
 	"SOCIAL/internal/auth"
 	"SOCIAL/internal/configs"
 	"SOCIAL/internal/db"
+	"SOCIAL/internal/env"
 	"SOCIAL/internal/logger"
 	"SOCIAL/internal/mailer"
 	"SOCIAL/internal/service"
@@ -14,13 +15,14 @@ import (
 	"SOCIAL/internal/store/cache"
 	"context"
 	"errors"
-	"github.com/redis/go-redis/v9"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
+	"github.com/go-chi/cors"
+	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 
 	"github.com/go-chi/chi/v5"
@@ -104,6 +106,14 @@ func (srv *Server) Mount() http.Handler {
 	r.Use(middleware.RealIP)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins:   []string{"https://*", "http://*", env.GetString("CORS_ALLOWED_ORIGIN", "http://localhost:5173")},
+		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
+		ExposedHeaders:   []string{"Link"},
+		AllowCredentials: false,
+		MaxAge:           300, // Maximum value not ignored by any of major browsers
+	}))
 
 	r.Route("/v1", func(r chi.Router) {
 		r.Get("/health", h.HealthCheckHandler)
@@ -126,11 +136,13 @@ func (srv *Server) Mount() http.Handler {
 			r.Route("/{userID}", func(r chi.Router) {
 				r.Use(m.AuthTokenMiddleware)
 				r.Get("/", h.GetUserHandler)
+				r.Get("/posts", h.GetUserPostsHandler)
 				r.Put("/follow", h.FollowUserHandler)
 				r.Put("/unfollow", h.UnfollowUserHandler)
 			})
 			r.Group(func(r chi.Router) {
 				r.Use(m.AuthTokenMiddleware)
+				r.Patch("/update", h.UpdateUserHandler)
 				r.Get("/feed", h.GetUserFeedHandler)
 			})
 		})
