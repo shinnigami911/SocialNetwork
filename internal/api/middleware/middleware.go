@@ -1,11 +1,11 @@
 package middleware
 
 import (
-	"SOCIAL/internal/auth"
-	"SOCIAL/internal/configs"
-	"SOCIAL/internal/logger"
-	"SOCIAL/internal/ratelimiter"
-	"SOCIAL/internal/service"
+	"github.com/shinnigami911/SocialNetwork/internal/auth"
+	"github.com/shinnigami911/SocialNetwork/internal/configs"
+	"github.com/shinnigami911/SocialNetwork/internal/logger"
+	"github.com/shinnigami911/SocialNetwork/internal/ratelimiter"
+	"github.com/shinnigami911/SocialNetwork/internal/service"
 )
 
 type Middleware struct {

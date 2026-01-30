@@ -1,4 +1,4 @@
-module SOCIAL
+module github.com/shinnigami911/SocialNetwork
 
 go 1.25
 
