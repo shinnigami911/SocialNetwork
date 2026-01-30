@@ -36,11 +36,21 @@
                 navigate(`/profile/${$currentUser.id}`);
             }, 1000);
         } catch (err) {
-            console.error(err);
-            error = err.response?.data?.error || "Failed to update profile.";
+            console.error("Update error:", err);
+            // Handle specific backend error structure {"error": "message"}
+            if (err.response && err.response.data && err.response.data.error) {
+                error = err.response.data.error;
+            } else {
+                error = "Failed to update profile. Please try again.";
+            }
         } finally {
             loading = false;
         }
+    }
+
+    // Helper to clear errors when user starts typing
+    $: if (username || email) {
+        error = "";
     }
 </script>
 

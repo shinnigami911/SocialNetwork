@@ -178,6 +178,19 @@ type UpdateUserPayload struct {
 	Email    *string `json:"email" validate:"omitempty,email"`
 }
 
+// UpdateUser godoc
+//
+//	@Summary		Update user profile
+//	@Description	Update the logged in user profile
+//	@Tags			users
+//	@Accept			json
+//	@Produce		json
+//	@Param			payload	body		UpdateUserPayload	true	"user payload"
+//	@Success		200		{object}	domain.User
+//	@Failure		400		{object}	error
+//	@Failure		500		{object}	error
+//	@Security		ApiKeyAuth
+//	@Router			/users/update [patch]
 func (h *Handler) UpdateUserHandler(w http.ResponseWriter, r *http.Request) {
 	user := getUserFromCtx(r)
 	var payload UpdateUserPayload
@@ -190,7 +203,7 @@ func (h *Handler) UpdateUserHandler(w http.ResponseWriter, r *http.Request) {
 		response.BadRequestResponse(w, r, err, h.LogHelper)
 		return
 	}
-	
+
 	if payload.Username != nil {
 		user.Username = *payload.Username
 	}
@@ -198,8 +211,16 @@ func (h *Handler) UpdateUserHandler(w http.ResponseWriter, r *http.Request) {
 		user.Email = *payload.Email
 	}
 
-	if err := h.Service.UserService.UpdateUser(r.Context(), user); err != nil {
-		response.InternalServerError(w, r, err, h.LogHelper)
+	err := h.Service.UserService.UpdateUser(r.Context(), user)
+	if err != nil {
+		switch {
+		case errors.Is(err, store.ErrDuplicateEmail):
+			response.BadRequestResponse(w, r, err, h.LogHelper)
+		case errors.Is(err, store.ErrDuplicateUsername):
+			response.BadRequestResponse(w, r, err, h.LogHelper)
+		default:
+			response.InternalServerError(w, r, err, h.LogHelper)
+		}
 		return
 	}
 
