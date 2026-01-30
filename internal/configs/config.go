@@ -1,7 +1,7 @@
 package configs
 
 import (
-	"SOCIAL/internal/env"
+	"github.com/shinnigami911/SocialNetwork/internal/env"
 	"time"
 )
 

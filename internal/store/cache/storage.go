@@ -1,7 +1,7 @@
 package cache
 
 import (
-	"SOCIAL/internal/domain"
+	"github.com/shinnigami911/SocialNetwork/internal/domain"
 	"context"
 	"github.com/redis/go-redis/v9"
 )

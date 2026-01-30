@@ -1,8 +1,8 @@
 package middleware
 
 import (
-	"SOCIAL/internal/api/response"
-	"SOCIAL/internal/domain"
+	"github.com/shinnigami911/SocialNetwork/internal/api/response"
+	"github.com/shinnigami911/SocialNetwork/internal/domain"
 	"context"
 	"net/http"
 )

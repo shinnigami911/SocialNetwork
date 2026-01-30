@@ -1,8 +1,8 @@
 package store
 
 import (
-	"SOCIAL/internal/domain"
-	"SOCIAL/internal/pagination"
+	"github.com/shinnigami911/SocialNetwork/internal/domain"
+	"github.com/shinnigami911/SocialNetwork/internal/pagination"
 	"context"
 	"database/sql"
 	"time"

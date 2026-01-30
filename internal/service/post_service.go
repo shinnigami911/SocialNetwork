@@ -1,9 +1,9 @@
 package service
 
 import (
-	"SOCIAL/internal/domain"
-	"SOCIAL/internal/pagination"
-	"SOCIAL/internal/store"
+	"github.com/shinnigami911/SocialNetwork/internal/domain"
+	"github.com/shinnigami911/SocialNetwork/internal/pagination"
+	"github.com/shinnigami911/SocialNetwork/internal/store"
 	"context"
 )
 

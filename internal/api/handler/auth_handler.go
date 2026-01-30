@@ -1,10 +1,10 @@
 package handler
 
 import (
-	"SOCIAL/internal/api/response"
-	"SOCIAL/internal/domain"
-	"SOCIAL/internal/mailer"
-	"SOCIAL/internal/store"
+	"github.com/shinnigami911/SocialNetwork/internal/api/response"
+	"github.com/shinnigami911/SocialNetwork/internal/domain"
+	"github.com/shinnigami911/SocialNetwork/internal/mailer"
+	"github.com/shinnigami911/SocialNetwork/internal/store"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"

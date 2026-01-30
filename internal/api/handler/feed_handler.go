@@ -1,8 +1,8 @@
 package handler
 
 import (
-	"SOCIAL/internal/api/response"
-	"SOCIAL/internal/pagination"
+	"github.com/shinnigami911/SocialNetwork/internal/api/response"
+	"github.com/shinnigami911/SocialNetwork/internal/pagination"
 	"net/http"
 )
 
