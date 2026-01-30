@@ -10,6 +10,7 @@ import (
 	"SOCIAL/internal/env"
 	"SOCIAL/internal/logger"
 	"SOCIAL/internal/mailer"
+	"SOCIAL/internal/ratelimiter"
 	"SOCIAL/internal/service"
 	"SOCIAL/internal/store"
 	"SOCIAL/internal/store/cache"
@@ -40,6 +41,7 @@ type Server struct {
 	Service       *service.Service
 	mailer        mailer.Client
 	Authenticator auth.Authenticator
+	RateLimiter   ratelimiter.Limiter
 }
 
 func NewServer() (*Server, error) {
@@ -69,6 +71,13 @@ func NewServer() (*Server, error) {
 	cacheStorage := cache.NewRedisStorage(rdb)
 	//mailerClient := mailer.NewSendgrid(cfg.Mail.SendGrid.ApiKey, cfg.Mail.FromEmail)
 	mailerClient, err := mailer.NewMailTrapClient(cfg.Mail.MailTrap.ApiKey, cfg.Mail.FromEmail)
+
+	// Rate limiter
+	rateLimiter := ratelimiter.NewFixedWindowLimiter(
+		cfg.RateLimiterConfig.RequestsPerTimeFrame,
+		cfg.RateLimiterConfig.TimeFrame,
+	)
+
 	if err != nil {
 		logHelper.Logger.Fatal(err)
 	}
@@ -87,6 +96,7 @@ func NewServer() (*Server, error) {
 		Service:       svc,
 		mailer:        mailerClient,
 		Authenticator: jwtAuthenticator,
+		RateLimiter:   rateLimiter,
 	}
 	return srv, nil
 }
@@ -99,7 +109,7 @@ func (srv *Server) Mount() http.Handler {
 		Authenticator: srv.Authenticator,
 	}
 
-	m := Middleware.NewAuthMiddleware(srv.Authenticator, srv.LogHelper, srv.Config, srv.Service)
+	m := Middleware.NewMiddleware(srv.Authenticator, srv.LogHelper, srv.Config, srv.Service, srv.RateLimiter)
 	r := chi.NewRouter()
 
 	r.Use(middleware.RequestID)
@@ -114,6 +124,9 @@ func (srv *Server) Mount() http.Handler {
 		AllowCredentials: false,
 		MaxAge:           300, // Maximum value not ignored by any of major browsers
 	}))
+	if srv.Config.RateLimiterConfig.Enabled {
+		r.Use(m.RateLimiterMiddleware)
+	}
 
 	r.Route("/v1", func(r chi.Router) {
 		r.Get("/health", h.HealthCheckHandler)

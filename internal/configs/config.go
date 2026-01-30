@@ -6,42 +6,43 @@ import (
 )
 
 type Config struct {
-	Addr        string
-	Db          DbConfig
-	Env         string
-	ApiUrl      string
-	Mail        mailConfig
-	FrontendURL string
-	Auth        authConfig
-	Rediscfg    redisConfig
+	Addr              string
+	Db                DbConfig
+	Env               string
+	ApiUrl            string
+	Mail              MailConfig
+	FrontendURL       string
+	Auth              AuthConfig
+	Rediscfg          RedisConfig
+	RateLimiterConfig RateLimiterConfig
 }
 
-type mailConfig struct {
+type MailConfig struct {
 	Exp       time.Duration
-	SendGrid  sendGridConfig
-	MailTrap  mailTrapConfig
+	SendGrid  SendGridConfig
+	MailTrap  MailTrapConfig
 	FromEmail string
 }
 
-type sendGridConfig struct {
+type SendGridConfig struct {
 	ApiKey string
 }
 
-type mailTrapConfig struct {
+type MailTrapConfig struct {
 	ApiKey string
 }
 
-type authConfig struct {
-	BasicAuthConfig basicAuthConfig
-	TokenAuthConfig tokenAuthConfig
+type AuthConfig struct {
+	BasicAuthConfig BasicAuthConfig
+	TokenAuthConfig TokenAuthConfig
 }
 
-type basicAuthConfig struct {
+type BasicAuthConfig struct {
 	Username string
 	Password string
 }
 
-type tokenAuthConfig struct {
+type TokenAuthConfig struct {
 	Secret string
 	Expiry time.Duration
 	Iss    string
@@ -53,11 +54,17 @@ type DbConfig struct {
 	MaxIdleTime  string
 }
 
-type redisConfig struct {
+type RedisConfig struct {
 	Addr     string
 	Password string
 	Db       int
 	Enabled  bool
+}
+
+type RateLimiterConfig struct {
+	RequestsPerTimeFrame int
+	TimeFrame            time.Duration
+	Enabled              bool
 }
 
 func LoadConfig() (*Config, error) {
@@ -72,32 +79,37 @@ func LoadConfig() (*Config, error) {
 			MaxIdleTime:  env.GetString("DB_MAX_IDLE_TIME", "15m"),
 		},
 		Env: env.GetString("ENV", "dev"),
-		Mail: mailConfig{
+		Mail: MailConfig{
 			Exp: time.Hour * 24 * 3, //3 days
-			SendGrid: sendGridConfig{
+			SendGrid: SendGridConfig{
 				ApiKey: env.GetString("SENDGRID_API_KEY", "API_KEY"),
 			},
-			MailTrap: mailTrapConfig{
+			MailTrap: MailTrapConfig{
 				ApiKey: env.GetString("MAILTRAP_API_KEY", "API_KEY"),
 			},
 			FromEmail: env.GetString("FROM_EMAIL", "socialnetwork@gamil.com"),
 		},
-		Auth: authConfig{
-			BasicAuthConfig: basicAuthConfig{
+		Auth: AuthConfig{
+			BasicAuthConfig: BasicAuthConfig{
 				Username: env.GetString("AUTH_BASIC_USER", "admin"),
 				Password: env.GetString("AUTH_BASIC_PASS", "admin"),
 			},
-			TokenAuthConfig: tokenAuthConfig{
+			TokenAuthConfig: TokenAuthConfig{
 				Secret: env.GetString("AUTH_TOKEN_SECRET", "admin"),
 				Expiry: time.Hour * 24 * 3,
 				Iss:    env.GetString("TOKEN_HOST", "socialnetwork"),
 			},
 		},
-		Rediscfg: redisConfig{
+		Rediscfg: RedisConfig{
 			Addr:     env.GetString("REDIS_ADDR", "localhost:6379"),
 			Password: env.GetString("REDIS_PASSWORD", ""),
 			Db:       env.GetInt("REDIS_DB", 0),
 			Enabled:  env.GetBool("REDIS_ENABLED", true),
+		},
+		RateLimiterConfig: RateLimiterConfig{
+			RequestsPerTimeFrame: env.GetInt("RATELIMITER_REQUEST_COUNT", 20),
+			TimeFrame:            time.Second * 5,
+			Enabled:              env.GetBool("RATE_LIMITER_ENABLED", true),
 		},
 	}
 	return &cfg, nil
