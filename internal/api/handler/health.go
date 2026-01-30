@@ -1,7 +1,7 @@
 package handler
 
 import (
-	"SOCIAL/internal/api/response"
+	"github.com/shinnigami911/SocialNetwork/internal/api/response"
 	"net/http"
 )
 

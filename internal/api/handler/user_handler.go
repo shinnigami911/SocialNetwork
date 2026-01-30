@@ -1,11 +1,11 @@
 package handler
 
 import (
-	"SOCIAL/internal/api/response"
-	"SOCIAL/internal/domain"
-	"SOCIAL/internal/store"
 	"context"
 	"errors"
+	"github.com/shinnigami911/SocialNetwork/internal/api/response"
+	"github.com/shinnigami911/SocialNetwork/internal/domain"
+	"github.com/shinnigami911/SocialNetwork/internal/store"
 	"net/http"
 	"strconv"
 
@@ -151,7 +151,6 @@ func (h *Handler) ActivateUserHandler(w http.ResponseWriter, r *http.Request) {
 	if err := response.JsonResponse(w, http.StatusNoContent, nil); err != nil {
 		response.InternalServerError(w, r, err, h.LogHelper)
 	}
-	return
 }
 
 func (h *Handler) GetUserPostsHandler(w http.ResponseWriter, r *http.Request) {

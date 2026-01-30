@@ -1,9 +1,9 @@
 package service
 
 import (
-	"SOCIAL/internal/domain"
-	"SOCIAL/internal/store"
-	"SOCIAL/internal/store/cache"
+	"github.com/shinnigami911/SocialNetwork/internal/domain"
+	"github.com/shinnigami911/SocialNetwork/internal/store"
+	"github.com/shinnigami911/SocialNetwork/internal/store/cache"
 	"context"
 	"crypto/sha256"
 	"database/sql"

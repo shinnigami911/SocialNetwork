@@ -1,7 +1,7 @@
 package service
 
 import (
-	"SOCIAL/internal/store"
+	"github.com/shinnigami911/SocialNetwork/internal/store"
 	"context"
 )
 

@@ -1,14 +1,14 @@
 package testutils
 
 import (
-	"SOCIAL/internal/auth"
-	"SOCIAL/internal/configs"
-	"SOCIAL/internal/logger"
-	"SOCIAL/internal/ratelimiter"
-	"SOCIAL/internal/server"
-	"SOCIAL/internal/service"
-	"SOCIAL/internal/store"
-	"SOCIAL/internal/store/cache"
+	"github.com/shinnigami911/SocialNetwork/internal/auth"
+	"github.com/shinnigami911/SocialNetwork/internal/configs"
+	"github.com/shinnigami911/SocialNetwork/internal/logger"
+	"github.com/shinnigami911/SocialNetwork/internal/ratelimiter"
+	"github.com/shinnigami911/SocialNetwork/internal/server"
+	"github.com/shinnigami911/SocialNetwork/internal/service"
+	"github.com/shinnigami911/SocialNetwork/internal/store"
+	"github.com/shinnigami911/SocialNetwork/internal/store/cache"
 	"go.uber.org/zap"
 	"net/http"
 	"net/http/httptest"

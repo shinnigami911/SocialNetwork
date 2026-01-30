@@ -1,8 +1,8 @@
 package service
 
 import (
-	"SOCIAL/internal/store"
-	"SOCIAL/internal/store/cache"
+	"github.com/shinnigami911/SocialNetwork/internal/store"
+	"github.com/shinnigami911/SocialNetwork/internal/store/cache"
 )
 
 // Service collects all sub-services

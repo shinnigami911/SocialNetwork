@@ -1,11 +1,11 @@
 package main
 
 import (
-	"SOCIAL/internal/configs"
-	"SOCIAL/internal/db"
-	"SOCIAL/internal/service"
-	"SOCIAL/internal/store"
-	"SOCIAL/internal/store/cache"
+	"github.com/shinnigami911/SocialNetwork/internal/configs"
+	"github.com/shinnigami911/SocialNetwork/internal/db"
+	"github.com/shinnigami911/SocialNetwork/internal/service"
+	"github.com/shinnigami911/SocialNetwork/internal/store"
+	"github.com/shinnigami911/SocialNetwork/internal/store/cache"
 	"database/sql"
 	"github.com/redis/go-redis/v9"
 	"log"
