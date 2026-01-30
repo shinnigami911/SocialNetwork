@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"context"
 	"errors"
 	"github.com/shinnigami911/SocialNetwork/internal/api/response"
 	"github.com/shinnigami911/SocialNetwork/internal/domain"
@@ -227,31 +226,6 @@ func (h *Handler) UpdateUserHandler(w http.ResponseWriter, r *http.Request) {
 		response.InternalServerError(w, r, err, h.LogHelper)
 		return
 	}
-}
-
-func (h *Handler) UserContextMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		idParam := chi.URLParam(r, "userID")
-		userID, err := strconv.ParseInt(idParam, 10, 64)
-		if err != nil {
-			response.InternalServerError(w, r, err, h.LogHelper)
-			return
-		}
-		ctx := r.Context()
-		isRedisEnabled := h.Config.Rediscfg.Enabled
-		user, err := h.Service.UserService.GetUserByID(ctx, userID, isRedisEnabled)
-		if err != nil {
-			switch {
-			case errors.Is(err, store.ErrNotFound):
-				response.NotFoundResponse(w, r, err, h.LogHelper)
-			default:
-				response.InternalServerError(w, r, err, h.LogHelper)
-			}
-			return
-		}
-		ctx = context.WithValue(ctx, domain.UserCtx, user)
-		next.ServeHTTP(w, r.WithContext(ctx))
-	})
 }
 
 func getUserFromCtx(r *http.Request) *domain.User {
