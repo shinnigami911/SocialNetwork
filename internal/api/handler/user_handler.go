@@ -154,6 +154,82 @@ func (h *Handler) ActivateUserHandler(w http.ResponseWriter, r *http.Request) {
 	return
 }
 
+func (h *Handler) GetUserPostsHandler(w http.ResponseWriter, r *http.Request) {
+	userID, err := strconv.ParseInt(chi.URLParam(r, "userID"), 10, 64)
+	if err != nil {
+		response.BadRequestResponse(w, r, err, h.LogHelper)
+		return
+	}
+
+	posts, err := h.Service.PostService.GetPostsByUserID(r.Context(), userID)
+	if err != nil {
+		response.InternalServerError(w, r, err, h.LogHelper)
+		return
+	}
+
+	if err := response.JsonResponse(w, http.StatusOK, posts); err != nil {
+		response.InternalServerError(w, r, err, h.LogHelper)
+		return
+	}
+}
+
+type UpdateUserPayload struct {
+	Username *string `json:"username" validate:"omitempty,max=100"`
+	Email    *string `json:"email" validate:"omitempty,email"`
+}
+
+// UpdateUser godoc
+//
+//	@Summary		Update user profile
+//	@Description	Update the logged in user profile
+//	@Tags			users
+//	@Accept			json
+//	@Produce		json
+//	@Param			payload	body		UpdateUserPayload	true	"user payload"
+//	@Success		200		{object}	domain.User
+//	@Failure		400		{object}	error
+//	@Failure		500		{object}	error
+//	@Security		ApiKeyAuth
+//	@Router			/users/update [patch]
+func (h *Handler) UpdateUserHandler(w http.ResponseWriter, r *http.Request) {
+	user := getUserFromCtx(r)
+	var payload UpdateUserPayload
+	if err := response.ReadJSON(w, r, &payload); err != nil {
+		response.BadRequestResponse(w, r, err, h.LogHelper)
+		return
+	}
+
+	if err := response.Validate.Struct(payload); err != nil {
+		response.BadRequestResponse(w, r, err, h.LogHelper)
+		return
+	}
+
+	if payload.Username != nil {
+		user.Username = *payload.Username
+	}
+	if payload.Email != nil {
+		user.Email = *payload.Email
+	}
+
+	err := h.Service.UserService.UpdateUser(r.Context(), user)
+	if err != nil {
+		switch {
+		case errors.Is(err, store.ErrDuplicateEmail):
+			response.BadRequestResponse(w, r, err, h.LogHelper)
+		case errors.Is(err, store.ErrDuplicateUsername):
+			response.BadRequestResponse(w, r, err, h.LogHelper)
+		default:
+			response.InternalServerError(w, r, err, h.LogHelper)
+		}
+		return
+	}
+
+	if err := response.JsonResponse(w, http.StatusOK, user); err != nil {
+		response.InternalServerError(w, r, err, h.LogHelper)
+		return
+	}
+}
+
 func (h *Handler) UserContextMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		idParam := chi.URLParam(r, "userID")

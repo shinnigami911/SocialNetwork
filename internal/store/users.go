@@ -242,3 +242,21 @@ func (s *UserStore) GetByEmail(ctx context.Context, email string) (*domain.User,
 	}
 	return &user, nil
 }
+
+func (s *UserStore) Update(ctx context.Context, user *domain.User) error {
+	query := `UPDATE users SET username = $1, email = $2 WHERE id = $3`
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+	_, err := s.db.ExecContext(ctx, query, user.Username, user.Email, user.ID)
+	if err != nil {
+		switch {
+		case err.Error() == `pq: duplicate key value violates unique constraint "users_email_key"`:
+			return ErrDuplicateEmail
+		case err.Error() == `pq: duplicate key value violates unique constraint "users_username_key"`:
+			return ErrDuplicateUsername
+		default:
+			return err
+		}
+	}
+	return nil
+}

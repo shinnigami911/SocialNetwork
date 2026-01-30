@@ -1,13 +1,19 @@
 package handler_test
 
 import (
+	"SOCIAL/internal/configs"
 	"SOCIAL/internal/testutils"
 	"net/http"
 	"testing"
 )
 
 func TestHandler_GetUserHandler(t *testing.T) {
-	srv := testutils.NewTestServerApp(t)
+	redisConfig := &configs.Config{
+		Rediscfg: configs.RedisConfig{
+			Enabled: true,
+		},
+	}
+	srv := testutils.NewTestServerApp(t, redisConfig)
 	mux := srv.Mount()
 	testToken, err := srv.Authenticator.GenerateToken(nil)
 	if err != nil {
@@ -25,7 +31,7 @@ func TestHandler_GetUserHandler(t *testing.T) {
 	})
 
 	t.Run("should allow authenticated requests", func(t *testing.T) {
-		req, err := http.NewRequest(http.MethodGet, "/v1/posts/1", nil)
+		req, err := http.NewRequest(http.MethodGet, "/v1/users/1", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
