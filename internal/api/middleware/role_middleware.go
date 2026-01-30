@@ -7,7 +7,7 @@ import (
 	"net/http"
 )
 
-func (m *AuthMiddleware) CheckPostOwnership(requiredRole string, next http.HandlerFunc) http.HandlerFunc {
+func (m *Middleware) CheckPostOwnership(requiredRole string, next http.HandlerFunc) http.HandlerFunc {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		//check if it is this users' post
 		ctx := r.Context()
@@ -33,7 +33,7 @@ func (m *AuthMiddleware) CheckPostOwnership(requiredRole string, next http.Handl
 	})
 }
 
-func (m *AuthMiddleware) checkRolePrecedence(ctx context.Context, user *domain.User, requiredRole string) (bool, error) {
+func (m *Middleware) checkRolePrecedence(ctx context.Context, user *domain.User, requiredRole string) (bool, error) {
 	role, err := m.Service.RoleService.GetRoleByName(ctx, requiredRole)
 	if err != nil {
 		return false, err
