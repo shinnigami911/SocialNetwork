@@ -1,8 +1,8 @@
 package middleware_test
 
 import (
-	"SOCIAL/internal/configs"
-	"SOCIAL/internal/testutils"
+	"github.com/shinnigami911/SocialNetwork/internal/configs"
+	"github.com/shinnigami911/SocialNetwork/internal/testutils"
 	"net/http"
 	"net/http/httptest"
 	"testing"

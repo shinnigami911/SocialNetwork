@@ -1,7 +1,7 @@
 package response
 
 import (
-	"SOCIAL/internal/logger"
+	"github.com/shinnigami911/SocialNetwork/internal/logger"
 	"net/http"
 )
 

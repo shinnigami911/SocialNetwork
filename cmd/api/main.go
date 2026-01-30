@@ -1,8 +1,8 @@
 package main
 
 import (
-	_ "SOCIAL/docs"
-	"SOCIAL/internal/server"
+	_ "github.com/shinnigami911/SocialNetwork/docs"
+	"github.com/shinnigami911/SocialNetwork/internal/server"
 	"log"
 )
 

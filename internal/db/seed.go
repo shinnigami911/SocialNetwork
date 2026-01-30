@@ -1,8 +1,8 @@
 package db
 
 import (
-	"SOCIAL/internal/domain"
-	"SOCIAL/internal/service"
+	"github.com/shinnigami911/SocialNetwork/internal/domain"
+	"github.com/shinnigami911/SocialNetwork/internal/service"
 	"context"
 	"database/sql"
 	"fmt"

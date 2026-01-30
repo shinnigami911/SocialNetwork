@@ -1,8 +1,8 @@
 package handler
 
 import (
-	"SOCIAL/internal/api/response"
-	"SOCIAL/internal/domain"
+	"github.com/shinnigami911/SocialNetwork/internal/api/response"
+	"github.com/shinnigami911/SocialNetwork/internal/domain"
 	"net/http"
 	"strconv"
 
@@ -32,6 +32,10 @@ type createCommentPayload struct {
 func (h *Handler) CreateCommentHandler(w http.ResponseWriter, r *http.Request) {
 	var payload createCommentPayload
 	err := response.ReadJSON(w, r, &payload)
+	if err != nil {
+		response.BadRequestResponse(w, r, err, h.LogHelper)
+		return
+	}
 	idParam := chi.URLParam(r, "postID")
 	postID, err := strconv.ParseInt(idParam, 10, 64)
 	if err != nil {

@@ -1,7 +1,7 @@
 package db
 
 import (
-	"SOCIAL/internal/configs"
+	"github.com/shinnigami911/SocialNetwork/internal/configs"
 	"context"
 	"database/sql"
 	"time"

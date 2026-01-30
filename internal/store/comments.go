@@ -1,7 +1,7 @@
 package store
 
 import (
-	"SOCIAL/internal/domain"
+	"github.com/shinnigami911/SocialNetwork/internal/domain"
 	"context"
 	"database/sql"
 )
