@@ -2,6 +2,7 @@ package store
 
 import (
 	"SOCIAL/internal/domain"
+	"SOCIAL/internal/pagination"
 	"context"
 	"database/sql"
 	"time"
@@ -10,6 +11,7 @@ import (
 func NewMockStore() *Storage {
 	return &Storage{
 		Users: &MockUserStore{},
+		Posts: &MockPostStore{},
 	}
 }
 
@@ -41,4 +43,34 @@ func (s *MockUserStore) GetByEmail(ctx context.Context, email string) (*domain.U
 
 func (s *MockUserStore) createUserInvitation(ctx context.Context, tx *sql.Tx, token string, exp time.Duration, userID int64) error {
 	return nil
+}
+
+func (s *MockUserStore) Update(ctx context.Context, user *domain.User) error {
+	return nil
+}
+
+type MockPostStore struct{}
+
+func (s *MockPostStore) Create(ctx context.Context, post *domain.Post) error {
+	return nil
+}
+
+func (s *MockPostStore) GetByID(ctx context.Context, postId int64) (*domain.Post, error) {
+	return &domain.Post{}, nil
+}
+
+func (s *MockPostStore) Delete(ctx context.Context, postID int64) error {
+	return nil
+}
+
+func (s *MockPostStore) Update(ctx context.Context, post *domain.Post) error {
+	return nil
+}
+
+func (s *MockPostStore) GetUserFeed(ctx context.Context, userID int64, fq pagination.PaginatedFeedQuery) ([]domain.PostWithMetadata, error) {
+	return nil, nil
+}
+
+func (s *MockPostStore) GetByUserID(ctx context.Context, userID int64) ([]domain.Post, error) {
+	return nil, nil
 }

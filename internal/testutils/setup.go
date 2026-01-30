@@ -4,6 +4,7 @@ import (
 	"SOCIAL/internal/auth"
 	"SOCIAL/internal/configs"
 	"SOCIAL/internal/logger"
+	"SOCIAL/internal/ratelimiter"
 	"SOCIAL/internal/server"
 	"SOCIAL/internal/service"
 	"SOCIAL/internal/store"
@@ -14,7 +15,7 @@ import (
 	"testing"
 )
 
-func NewTestServerApp(t *testing.T) *server.Server {
+func NewTestServerApp(t *testing.T, cfg *configs.Config) *server.Server {
 	t.Helper()
 	//zapLogger := zap.NewNop().Sugar()
 	zapLogger := zap.Must(zap.NewProduction()).Sugar()
@@ -24,15 +25,21 @@ func NewTestServerApp(t *testing.T) *server.Server {
 		Logger: zapLogger,
 	}
 	testAuth := &auth.MockAuthenticator{}
-	config, _ := configs.LoadConfig()
 	svc := service.NewService(mockStore, mockCacheStore)
+	// Rate limiter
+	rateLimiter := ratelimiter.NewFixedWindowLimiter(
+		cfg.RateLimiterConfig.RequestsPerTimeFrame,
+		cfg.RateLimiterConfig.TimeFrame,
+	)
+
 	return &server.Server{
 		LogHelper:     logHelper,
 		Store:         mockStore,
 		Cache:         mockCacheStore,
 		Authenticator: testAuth,
-		Config:        config,
+		Config:        cfg,
 		Service:       svc,
+		RateLimiter:   rateLimiter,
 	}
 }
 

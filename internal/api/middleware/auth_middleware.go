@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-func (m *AuthMiddleware) AuthTokenMiddleware(next http.Handler) http.Handler {
+func (m *Middleware) AuthTokenMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		//read the auth header
 		authHeader := r.Header.Get("Authorization")
@@ -56,7 +56,7 @@ func (m *AuthMiddleware) AuthTokenMiddleware(next http.Handler) http.Handler {
 }
 
 // middleware factory ideally should be used when external params need to be passed, used here just as an example
-func (m *AuthMiddleware) BasicAuthMiddleware() func(http.Handler) http.Handler {
+func (m *Middleware) BasicAuthMiddleware() func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			//read the auth header

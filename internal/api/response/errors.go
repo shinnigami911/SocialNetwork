@@ -41,3 +41,9 @@ func ForbiddenResponse(w http.ResponseWriter, r *http.Request, logHelper *logger
 	logHelper.Logger.Warnw("forbidden", "method", r.Method, "path", r.URL.Path, "error")
 	WriteJSONError(w, http.StatusForbidden, "forbidden")
 }
+
+func RateLimitExceededResponse(w http.ResponseWriter, r *http.Request, retryAfterTime string, logHelper *logger.LogHelper) {
+	logHelper.Logger.Warnw("api limit reached", "method", r.Method, "path", r.URL.Path)
+	w.Header().Set("Retry-After", retryAfterTime)
+	WriteJSONError(w, http.StatusTooManyRequests, "forbidden")
+}
