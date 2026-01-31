@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/shinnigami911/SocialNetwork/compare/v1.0.0...v1.1.0) (2026-01-31)
+
+
+### Features
+
+* auto-update api version ([1e75a96](https://github.com/shinnigami911/SocialNetwork/commit/1e75a966920c22941431cb53de6d1f697e7fbe28))
+
 ## 1.0.0 (2026-01-31)
 
 
